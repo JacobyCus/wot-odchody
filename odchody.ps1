@@ -11,6 +11,7 @@ $Wn8Url = 'https://static.modxvm.com/wn8-data-exp/json/wn8exp.json'
 . (Join-Path $PSScriptRoot 'detail.ps1')
 . (Join-Path $PSScriptRoot 'volni.ps1')
 . (Join-Path $PSScriptRoot 'klany.ps1')
+. (Join-Path $PSScriptRoot 'prezdivky.ps1')
 
 # ---------- pomocne funkce ----------
 
@@ -237,6 +238,7 @@ function Invoke-Aktualizace {
     foreach ($o in $odchody) {
         if (-not $hraci["$($o.account_id)"]) { $hraci["$($o.account_id)"] = [pscustomobject]@{ jmeno = $o.jmeno; clan_id = $null; klan = $null } }
     }
+    try { Add-VolniZPrezdivek $hraci $dataDir } catch { Write-Warning "Hledání podle přezdívek selhalo: $($_.Exception.Message)" }
     $odesli += @(Update-Hraci $hraci @($idKlanu.Values))
 
     if ($odesli.Count) {
