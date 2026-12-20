@@ -55,7 +55,7 @@ function Update-Volni($hraci, $dataDir) {
         }
         foreach ($id in $stare) {
             try {
-                $u = (Get-Api 'wot/account/info' @{ account_id = $id; fields = 'nickname,statistics.all.battles,statistics.all.wins,statistics.all.battle_avg_xp' })."$id"
+                $u = (Get-Api 'wot/account/info' @{ account_id = $id; fields = 'nickname,global_rating,statistics.all.battles,statistics.all.wins,statistics.all.battle_avg_xp' })."$id"
                 if (-not $u -or -not $u.statistics.all.battles) { continue }
                 $t = (Get-Api 'wot/tanks/stats' @{ account_id = $id; fields = 'tank_id,all.battles,all.damage_dealt,all.spotted,all.frags,all.dropped_capture_points,all.wins' })."$id"
                 $g = Get-Garaz $t $tanky
@@ -63,7 +63,7 @@ function Update-Volni($hraci, $dataDir) {
                 $volni[$id] = [pscustomobject]@{
                     den = $script:Den; account_id = [long]$id; jmeno = $u.nickname; bitvy = $s.battles
                     winrate = [Math]::Round(100.0 * $s.wins / $s.battles, 2); wn8 = (Get-Wn8 $t $exp)
-                    wtr = $wtr[$id]; xp = $s.battle_avg_xp; tx = $g.tx; t8 = $g.t8; t6 = $g.t6
+                    gr = $u.global_rating; wtr = $wtr[$id]; xp = $s.battle_avg_xp; tx = $g.tx; t8 = $g.t8; t6 = $g.t6
                     o279 = $g.o279; o907 = $g.o907; chf = $g.chf
                     br = $g.br; dravec = $g.dravec; vict = $g.vict
                 }
