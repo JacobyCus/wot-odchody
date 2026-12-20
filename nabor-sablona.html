@@ -19,6 +19,17 @@
   th:first-child, td:first-child { text-align: left; }
   th { cursor: pointer; color: #94a3b8; font-size: 12px; text-transform: uppercase; }
   td a { color: inherit; font-weight: 700; text-decoration: none; }
+  td:first-child, th:first-child { position: sticky; left: 0; background: #131b2e; }
+  @media (max-width: 600px) {
+    body { padding: 10px; font-size: 14px; }
+    header { padding: 12px; gap: 10px; }
+    h1 { font-size: 19px; width: 100%; }
+    input { font-size: 16px; }
+    input[type=number] { width: 70px; }
+    input[type=checkbox] { width: 18px; height: 18px; vertical-align: middle; }
+    th, td { padding: 9px 7px; }
+    td:first-child, th:first-child { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; box-shadow: 1px 0 #334155; }
+  }
 </style>
 </head>
 <body>
