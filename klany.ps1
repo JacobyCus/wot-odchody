@@ -1,0 +1,58 @@
+﻿# Seznam CZ/SK klanu (data\klany-czsk.csv): cteni, doplnovani a stranka s vypisem.
+
+function Read-Klany($dataDir) {
+    $mapa = [ordered]@{}
+    $soubor = Join-Path $dataDir 'klany-czsk.csv'
+    if (Test-Path -LiteralPath $soubor) {
+        foreach ($r in Import-Csv -LiteralPath $soubor -Delimiter ';' -Encoding UTF8) { $mapa["$($r.clan_id)"] = $r }
+    }
+    return $mapa
+}
+
+# prida klan, nebo zvysi 'mozna' na 'ano'; nikdy nic nesnizuje, rucni 'ne' zustava
+function Add-Klan($klany, $id, $tag, $nazev, $clenu, $jistota, $duvod) {
+    $id = "$id"
+    if ($klany.Contains($id)) {
+        if ($klany[$id].czsk -eq 'mozna' -and $jistota -eq 'ano') { $klany[$id].czsk = 'ano'; $klany[$id].duvod = $duvod; return $true }
+        return $false
+    }
+    # zkratku po zaniklem klanu muze prevzit novy
+    foreach ($stare in @($klany.Keys | Where-Object { $klany[$_].tag -eq $tag })) { $klany.Remove($stare) }
+    $klany[$id] = [pscustomobject]@{ czsk = $jistota; tag = $tag; nazev = $nazev; clenu = $clenu; duvod = $duvod; clan_id = $id }
+    return $true
+}
+
+function Save-Klany($klany, $dataDir) {
+    $soubor = Join-Path $dataDir 'klany-czsk.csv'
+    @($klany.Values) | Export-Csv -LiteralPath "$soubor.tmp" -Delimiter ';' -Encoding UTF8 -NoTypeInformation
+    Move-Item -LiteralPath "$soubor.tmp" -Destination $soubor -Force
+}
+
+function Write-Klany($klany) {
+    $radky = @($klany.Values | Where-Object { $_.czsk -ne 'ne' } | Sort-Object { -[int]$_.clenu } | ForEach-Object {
+        , @($_.tag, $_.nazev, [int]$_.clenu, $_.czsk, $_.clan_id, $_.duvod)
+    })
+    $data = ConvertTo-Json -Depth 3 -Compress -InputObject $radky
+    $sablona = Get-Content -LiteralPath (Join-Path $Slozka 'klany-sablona.html') -Raw -Encoding UTF8
+    Save-Text (Join-Path $Slozka 'klany-czsk.html') $sablona.Replace('/*DATA*/null', $data.Replace('<', '\u003c'))
+}
+
+# klan, kam preslo aspon 5 nasich hracu a tvori aspon 30 % clenu, je taky CZ/SK
+function Add-KlanyZPrechodu($hraci, $dataDir) {
+    $klany = Read-Klany $dataDir
+    $pocty = @{}
+    foreach ($h in $hraci.Values) { if ($h.clan_id -and -not $klany.Contains("$($h.clan_id)")) { $pocty["$($h.clan_id)"]++ } }
+    $kandidati = @($pocty.Keys | Where-Object { $pocty[$_] -ge 5 })
+    $zmena = $false
+    for ($i = 0; $i -lt $kandidati.Count; $i += 100) {
+        $davka = $kandidati[$i..([Math]::Min($i + 99, $kandidati.Count - 1))] -join ','
+        $data = Get-Api 'wot/clans/info' @{ clan_id = $davka; fields = 'tag,name,members_count' }
+        foreach ($p in $data.PSObject.Properties) {
+            $k = $p.Value
+            if ($k -and $pocty[$p.Name] -ge 0.3 * $k.members_count) {
+                if (Add-Klan $klany $p.Name $k.tag $k.name $k.members_count 'ano' "přešlo sem $($pocty[$p.Name]) hráčů z CZ/SK klanů") { $zmena = $true }
+            }
+        }
+    }
+    if ($zmena) { Save-Klany $klany $dataDir }
+}

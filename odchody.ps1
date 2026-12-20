@@ -10,6 +10,7 @@ $Wn8Url = 'https://static.modxvm.com/wn8-data-exp/json/wn8exp.json'
 
 . (Join-Path $PSScriptRoot 'detail.ps1')
 . (Join-Path $PSScriptRoot 'volni.ps1')
+. (Join-Path $PSScriptRoot 'klany.ps1')
 
 # ---------- pomocne funkce ----------
 
@@ -214,7 +215,8 @@ function Invoke-Aktualizace {
         $clenove = @($info.members | Where-Object { $_ })
         if (-not $clenove.Count -and -not $info.is_clan_disbanded) { Write-Warning "Klan [$tag] vrátil prázdný seznam, přeskakuji."; continue }
 
-        if ($stav[$tag]) {
+        # stejnou zkratku muze mit jiny (novy) klan, ten se uklada jako poprve
+        if ($stav[$tag] -and "$($stav[$tag].clan_id)" -eq "$id") {
             foreach ($c in Compare-Clenove $stav[$tag].clenove $clenove) {
                 $odesli += [pscustomobject]@{ account_id = $c.account_id; jmeno = $c.account_name; klan = $tag }
             }
@@ -304,6 +306,7 @@ function Invoke-Aktualizace {
     Save-Text $stavSoubor (ConvertTo-Json -Depth 5 -Compress -InputObject $stav)
     Save-Text $hraciSoubor (ConvertTo-Json -Depth 4 -Compress -InputObject $hraci)
     Write-Stranka $odchody $sledovane
+    try { Add-KlanyZPrechodu $hraci $dataDir; Write-Klany (Read-Klany $dataDir) } catch { Write-Warning "Seznam klanů se nepodařilo doplnit: $($_.Exception.Message)" }
     Write-Host "Hotovo. Nových odchodů: $($odesli.Count)"
 }
 

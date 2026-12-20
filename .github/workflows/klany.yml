@@ -1,0 +1,47 @@
+name: Doplneni CZ/SK klanu
+
+on:
+  schedule:
+    # noc z nedele na pondeli, po posledni aktualizaci dne
+    - cron: '30 0 * * 1'
+      timezone: 'Europe/Prague'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# stejna skupina jako aktualizace, aby si neprepsaly data
+concurrency:
+  group: aktualizace
+  cancel-in-progress: false
+
+jobs:
+  klany:
+    runs-on: windows-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: data
+
+      - name: Najit dalsi klany
+        shell: powershell
+        env:
+          WOT_KLIC: ${{ secrets.WOT_KLIC }}
+        run: |
+          Set-Content nastaveni.txt "klic=$env:WOT_KLIC`nklany=czsk" -Encoding UTF8
+          .\rozsireni.ps1
+
+      - name: Ulozit data
+        shell: bash
+        working-directory: data
+        run: |
+          rm -f wn8exp.json *.tmp
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan nova
+          git add -A
+          git commit -qm "Data $(date +%F)"
+          git push -qf origin nova:data
