@@ -5,6 +5,9 @@ on:
     # kazde 3 hodiny ceskeho casu, posledni ve 23:47
     - cron: '47 2,5,8,11,14,17,20,23 * * *'
       timezone: 'Europe/Prague'
+    # jen 20. 12.: navic kazdou hodinu do pulnoci
+    - cron: '47 21,22 20 12 *'
+      timezone: 'Europe/Prague'
   workflow_dispatch:
 
 permissions:
