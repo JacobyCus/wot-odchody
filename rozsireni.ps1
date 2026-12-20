@@ -1,6 +1,4 @@
-﻿# Tydenni doplneni CZ/SK klanu: popisky a prezdivky vsech klanu, pak po castech historie hracu.
-param([int]$HracuNaBeh = 15000)
-$limit = $HracuNaBeh
+﻿# Denni doplneni CZ/SK klanu podle popisku a prezdivek vsech klanu. Historii resi historie.ps1.
 . "$PSScriptRoot\najit-klany.ps1"
 
 function Test-JmenoCzSk($jmeno) {
@@ -35,54 +33,6 @@ function Add-ZeVsechKlanu($klany, $minimum = 5) {
     Write-Host "Z popisků a přezdívek nově: $pridano"
 }
 
-# v jakych neznamych klanech uz byli dnesni hraci CZ/SK klanu; zpracovava se postupne
-function Add-ZHistorie($klany, $dataDir, $limit) {
-    $stav = Read-Json (Join-Path $dataDir 'clenove.json')
-    $projiteSoubor = Join-Path $dataDir 'historie-projito.txt'
-    $poctySoubor = Join-Path $dataDir 'historie-pocty.json'
-    $projite = New-Object Collections.Generic.HashSet[string]
-    if (Test-Path -LiteralPath $projiteSoubor) { foreach ($r in [IO.File]::ReadAllLines($projiteSoubor)) { [void]$projite.Add($r) } }
-    $pocty = Read-Hraci $poctySoubor
-
-    $zbyva = @(foreach ($p in $stav.PSObject.Properties) {
-        $zaznam = $klany["$($p.Value.clan_id)"]
-        if ($zaznam -and $zaznam.czsk -eq 'ano') {
-            foreach ($c in $p.Value.clenove) { if (-not $projite.Contains("$($c.account_id)")) { "$($c.account_id)" } }
-        }
-    })
-    $davka = @($zbyva | Select-Object -First $limit)
-    Write-Host "Historie hráčů: zbývá $($zbyva.Count), teď $($davka.Count)"
-
-    $chyby = 0
-    foreach ($id in $davka) {
-        try { $h = (Get-Api 'wot/clans/memberhistory' @{ account_id = $id })."$id" }
-        catch {
-            # jeden vadny ucet nevadi, ale rada chyb znamena vypadek
-            if (++$chyby -ge 20) { Write-Warning "Historie přerušena: $($_.Exception.Message)"; break }
-            continue
-        }
-        $chyby = 0
-        foreach ($k in @($h | ForEach-Object { "$($_.clan_id)" } | Sort-Object -Unique)) {
-            if ($k -and -not $klany.Contains($k)) { $pocty[$k] = 1 + $pocty[$k] }
-        }
-        [void]$projite.Add($id)
-    }
-    Save-Text $projiteSoubor (@($projite) -join "`n")
-    Save-Text $poctySoubor (ConvertTo-Json -Compress -InputObject $pocty)
-
-    $kandidati = @($pocty.Keys | Where-Object { $pocty[$_] -ge 10 -and -not $klany.Contains($_) })
-    $pridano = 0
-    for ($i = 0; $i -lt $kandidati.Count; $i += 100) {
-        $cast = $kandidati[$i..([Math]::Min($i + 99, $kandidati.Count - 1))] -join ','
-        $data = Get-Api 'wot/clans/info' @{ clan_id = $cast; fields = 'tag,name,members_count' }
-        foreach ($p in $data.PSObject.Properties) {
-            $k = $p.Value
-            if ($k -and $k.members_count -gt 0 -and (Add-Klan $klany $p.Name $k.tag $k.name $k.members_count 'mozna' "prošlo jím $($pocty[$p.Name]) hráčů z CZ/SK klanů")) { $pridano++ }
-        }
-    }
-    Write-Host "Z historie nově navrženo: $pridano"
-}
-
 if ($MyInvocation.InvocationName -ne '.') {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     $ProgressPreference = 'SilentlyContinue'
@@ -91,7 +41,5 @@ if ($MyInvocation.InvocationName -ne '.') {
     $dataDir = Join-Path $Slozka 'data'
     $klany = Read-Klany $dataDir
     Add-ZeVsechKlanu $klany
-    Save-Klany $klany $dataDir
-    Add-ZHistorie $klany $dataDir $limit
     Save-Klany $klany $dataDir
 }

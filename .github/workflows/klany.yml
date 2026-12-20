@@ -2,8 +2,8 @@ name: Doplneni CZ/SK klanu
 
 on:
   schedule:
-    # noc z nedele na pondeli, po posledni aktualizaci dne
-    - cron: '30 0 * * 1'
+    # kazdou noc po posledni aktualizaci dne
+    - cron: '30 0 * * *'
       timezone: 'Europe/Prague'
   workflow_dispatch:
 
