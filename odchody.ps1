@@ -203,7 +203,7 @@ function Invoke-Aktualizace {
     $vsechna = @($idKlanu.Values)
     for ($i = 0; $i -lt $vsechna.Count; $i += 100) {
         $davka = $vsechna[$i..([Math]::Min($i + 99, $vsechna.Count - 1))] -join ','
-        $data = Get-Api 'wot/clans/info' @{ clan_id = $davka; fields = 'tag,is_clan_disbanded,members.account_id,members.account_name' }
+        $data = Get-Api 'wot/clans/info' @{ clan_id = $davka; fields = 'tag,is_clan_disbanded,members.account_id,members.account_name,members.role' }
         foreach ($p in $data.PSObject.Properties) { $infa[$p.Name] = $p.Value }
     }
 
@@ -219,7 +219,7 @@ function Invoke-Aktualizace {
         # stejnou zkratku muze mit jiny (novy) klan, ten se uklada jako poprve
         if ($stav[$tag] -and "$($stav[$tag].clan_id)" -eq "$id") {
             foreach ($c in Compare-Clenove $stav[$tag].clenove $clenove) {
-                $odesli += [pscustomobject]@{ account_id = $c.account_id; jmeno = $c.account_name; klan = $tag }
+                $odesli += [pscustomobject]@{ account_id = $c.account_id; jmeno = $c.account_name; klan = $tag; bojovy = ($c.role -eq 'combat_officer') }
             }
         } else {
             Write-Host "Klan [$tag]: první uložení, $($clenove.Count) členů."
@@ -253,7 +253,7 @@ function Invoke-Aktualizace {
             } catch { Write-Warning "Statistiky hráče $($o.jmeno) se nepodařilo načíst: $($_.Exception.Message)" }
             $odchody += [pscustomobject]@{
                 datum = $script:Den; account_id = $o.account_id; jmeno = $o.jmeno
-                klan = $o.klan; bitvy = $bitvy; wn8 = $wn8; wn8ok = $true
+                klan = $o.klan; bitvy = $bitvy; wn8 = $wn8; wn8ok = $true; bojovy = [bool]$o.bojovy
             }
         }
     }

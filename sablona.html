@@ -102,7 +102,7 @@ function mrizka(pole) {
 function detail(o) {
   const hlava = prvek('div', undefined, 'hlava'), jmeno = prvek('div');
   if (o.ikona) hlava.append(obrazek(o.ikona));
-  jmeno.append(prvek('h2', o.jmeno), prvek('div', (o.klan_nazev ? o.klan_nazev + ' · ' : '') + o.klan),
+  jmeno.append(prvek('h2', o.jmeno + (o.bojovy ? ' ★' : '')), prvek('div', (o.klan_nazev ? o.klan_nazev + ' · ' : '') + o.klan),
                prvek('div', 'odešel ' + o.datum.split('-').reverse().join('. '), 'pozn'));
   const wn8 = prvek('div', 'WN8 ' + (o.wn8 ?? '?'), 'wn8');
   wn8.style.background = o.wn8 === null ? '#475569' : barvy.find(b => o.wn8 >= b[0])[1];
@@ -163,7 +163,7 @@ function vykresli() {
   $('seznam').replaceChildren(...vyber.map(o => {
     const karta = prvek('article');
     karta.style.background = o.wn8 === null ? '#475569' : barvy.find(b => o.wn8 >= b[0])[1];
-    const nadpis = prvek('h2', o.jmeno);
+    const nadpis = prvek('h2', o.jmeno + (o.bojovy ? ' ★ bojový důstojník' : ''));
     karta.tabIndex = 0;
     karta.onclick = () => detail(o);
     karta.onkeydown = e => { if (e.key === 'Enter') detail(o); };
