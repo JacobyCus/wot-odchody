@@ -207,6 +207,8 @@ function Invoke-Aktualizace {
         foreach ($p in $data.PSObject.Properties) { $infa[$p.Name] = $p.Value }
     }
 
+    # datum se bere az ted, kdy jsou seznamy clenu stazene; beh, ktery zacal tesne pred pulnoci, tak nezapise odchody ke starsimu dni
+    $script:Den = Get-Date -Format 'yyyy-MM-dd'
     $odesli = @()
     $sledovane = @()
     foreach ($tag in @($idKlanu.Keys)) {

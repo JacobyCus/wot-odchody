@@ -4,76 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Odchody z klanů</title>
-<style>
-  body { margin: 0; padding: 24px; background: #131b2e; color: #e5e9f0; font: 16px/1.4 "Segoe UI", sans-serif; }
-  header { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between;
-           background: #1e293b; border-radius: 12px; padding: 16px 20px; }
-  h1 { margin: 0; font-size: 22px; }
-  label { font-size: 14px; }
-  input, select { background: #334155; color: inherit; border: 1px solid #475569; border-radius: 6px; padding: 5px 8px; }
-  input { width: 80px; }
-  #info { color: #94a3b8; font-size: 14px; }
-  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 20px; }
-  article { border-radius: 10px; padding: 14px 16px; cursor: pointer; }
-  article:hover, article:focus-visible { filter: brightness(1.15); }
-  dialog { width: min(600px, 94vw); box-sizing: border-box; padding: 20px; border: 1px solid #475569;
-           border-radius: 16px; background: #1e293b; color: inherit; }
-  dialog::backdrop { background: #0009; }
-  dialog h2 { margin: 0; }
-  dialog h3 { font-size: 13px; color: #94a3b8; text-transform: uppercase; margin: 18px 0 8px; }
-  .hlava { display: flex; gap: 14px; align-items: center; }
-  .hlava img { width: 64px; height: 64px; }
-  .hlava .wn8 { margin-left: auto; border-radius: 10px; padding: 8px 14px; text-align: center; font-weight: 700; }
-  .zavrit { background: #334155; color: inherit; border: 0; border-radius: 8px; padding: 6px 11px; cursor: pointer; }
-  .mrizka { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: #334155; }
-  .mrizka div { background: #1e293b; text-align: center; padding: 8px; }
-  .mrizka b { display: block; font-size: 19px; }
-  .mrizka span, .pozn { font-size: 12px; color: #94a3b8; }
-  .historie { display: flex; flex-wrap: wrap; gap: 8px; }
-  .historie span { display: flex; align-items: center; gap: 6px; border: 1px solid #475569; border-radius: 8px;
-                   padding: 5px 10px; font-weight: 600; font-size: 14px; }
-  .historie img { width: 24px; height: 24px; }
-  .odkazy { display: flex; justify-content: space-around; margin-top: 20px; }
-  .odkazy a { color: #7cc4ff; font-weight: 700; border: 1px solid #475569; border-radius: 8px; padding: 9px 18px; text-decoration: none; }
-  article h2 { margin: 0 0 4px; font-size: 18px; text-align: center; }
-  article h2 a { color: inherit; text-decoration: none; }
-  .klan { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
-  .klan img { width: 40px; height: 40px; }
-  .dole { display: flex; justify-content: space-between; border-top: 1px solid #ffffff33; margin-top: 8px; padding-top: 8px; }
-  @media (max-width: 600px) {
-    body { padding: 10px; }
-    header { padding: 12px; gap: 10px; }
-    h1 { font-size: 19px; width: 100%; }
-    main { grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }
-    input, select { font-size: 16px; }
-    dialog { padding: 14px; }
-    .hlava { gap: 8px; }
-    .hlava img { width: 44px; height: 44px; }
-    .hlava h2 { font-size: 18px; overflow-wrap: anywhere; }
-    .hlava .wn8 { padding: 6px 8px; font-size: 13px; }
-    .mrizka b { font-size: 16px; }
-    .odkazy { flex-direction: column; gap: 8px; text-align: center; }
-  }
-</style>
+<link rel="stylesheet" href="styl.css">
 </head>
 <body>
-<nav style="margin-bottom:14px;font-weight:600"><a style="color:#7cc4ff;margin-right:16px" href="index.html">Odchody z klanů</a><a style="color:#7cc4ff;margin-right:16px" href="nabor.html">Volní hráči</a><a style="color:#7cc4ff" href="klany-czsk.html">CZ/SK klany</a></nav>
-<header>
-  <h1>Odchody z klanů</h1>
+<div class="pruh">
+  <span class="znacka">WoT klany</span>
+  <nav class="zalozky"><a class="aktivni" href="index.html">Odchody</a><a href="nabor.html">Volní hráči</a><a href="klany-czsk.html">CZ/SK klany</a></nav>
+</div>
+<div class="obsah">
+<h1>Odchody z klanů</h1>
+<p class="podtitul">Kdo opustil sledované CZ/SK klany, od nejnovějších. Klepnutím na hráče otevřete detail.</p>
+<div class="ovladani">
   <label>Období <select id="obdobi">
-    <option value="0">dnes</option><option value="6">7 dní</option><option value="29">30 dní</option><option value="99999">vše</option>
+    <option value="0">dnes</option><option value="2">3 dny</option><option value="6" selected>7 dní</option><option value="29">30 dní</option><option value="99999">vše</option>
   </select></label>
-  <label>WN8 <input id="od" type="number" placeholder="od"> <input id="do" type="number" placeholder="do"></label>
-  <span id="info"></span>
-</header>
+  <label>Hráč <input id="nick" type="search" placeholder="hledat nick"></label>
+  <label>Klan <select id="klan"><option value="">všechny</option></select></label>
+  <label>WN8 <span class="dvojice"><input id="od" type="number" placeholder="od"><input id="do" type="number" placeholder="do"></span></label>
+  <label>Řazení <select id="razeni"><option value="wn8">podle WN8</option><option value="bitvy">podle bitev</option><option value="jmeno">podle jména</option></select></label>
+  <label class="zaskrt"><input type="checkbox" id="bo"> jen bojoví důstojníci</label>
+  <span id="info" class="stav"></span>
+</div>
 <main id="seznam"></main>
+</div>
 <dialog id="detail"></dialog>
 <script>
 const data = /*DATA*/null;
 const $ = id => document.getElementById(id);
-// barvy podle obvykle WN8 stupnice
-const barvy = [[2900, '#5a3175'], [2450, '#83579d'], [2000, '#3972a8'], [1600, '#4a92b7'],
-               [1200, '#4d7326'], [900, '#849b24'], [650, '#c78c1f'], [450, '#c25a1a'], [0, '#a32b22']];
+// barvy podle obvyklé WN8 stupnice, text na nich je tmavý
+const barvy = [[2900, '#c9a3e8'], [2450, '#b98bd6'], [2000, '#6fb0e8'], [1600, '#7ec8e3'],
+               [1200, '#8fc25a'], [900, '#c5dc55'], [650, '#f0b33c'], [450, '#f0813c'], [0, '#f06a60']];
+const barva = w => w == null ? '#8c9a93' : barvy.find(b => w >= b[0])[1];
 
 function prvek(tag, text, trida) {
   const e = document.createElement(tag);
@@ -102,10 +63,12 @@ function mrizka(pole) {
 function detail(o) {
   const hlava = prvek('div', undefined, 'hlava'), jmeno = prvek('div');
   if (o.ikona) hlava.append(obrazek(o.ikona));
-  jmeno.append(prvek('h2', o.jmeno + (o.bojovy ? ' ★' : '')), prvek('div', (o.klan_nazev ? o.klan_nazev + ' · ' : '') + o.klan),
+  const nadpisDetail = prvek('h2', o.jmeno);
+  if (o.bojovy) nadpisDetail.append(prvek('span', 'bojový důstojník', 'stitek-bo'));
+  jmeno.append(nadpisDetail, prvek('div', (o.klan_nazev ? o.klan_nazev + ' · ' : '') + o.klan),
                prvek('div', 'odešel ' + o.datum.split('-').reverse().join('. '), 'pozn'));
-  const wn8 = prvek('div', 'WN8 ' + (o.wn8 ?? '?'), 'wn8');
-  wn8.style.background = o.wn8 === null ? '#475569' : barvy.find(b => o.wn8 >= b[0])[1];
+  const wn8 = prvek('div', 'WN8 ' + (o.wn8 ?? '?'), 'wn8-hodnota cislo wn8');
+  wn8.style.background = barva(o.wn8);
   const zavrit = prvek('button', '✕', 'zavrit');
   zavrit.onclick = () => $('detail').close();
   hlava.append(jmeno, wn8, zavrit);
@@ -150,41 +113,81 @@ function detail(o) {
 
 $('detail').addEventListener('click', e => { if (e.target === $('detail')) $('detail').close(); });
 
+const dny = ['neděle', 'pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota'];
+function popisDne(datum) {
+  const d = new Date(datum), dnes = new Date(data.dnes);
+  const rozdil = Math.round((dnes - d) / 864e5);
+  const text = d.getDate() + '. ' + (d.getMonth() + 1) + '. ' + d.getFullYear();
+  if (rozdil === 0) return 'Dnes · ' + text;
+  if (rozdil === 1) return 'Včera · ' + text;
+  return dny[d.getDay()] + ' · ' + text;
+}
+
+function radek(o) {
+  const r = prvek('button', undefined, 'radek');
+  r.type = 'button';
+  r.onclick = () => detail(o);
+  const pruh = prvek('span', undefined, 'pruh-wn8');
+  pruh.style.background = barva(o.wn8);
+  const znak = o.ikona ? obrazek(o.ikona) : prvek('span', undefined, 'znak-prazdny');
+  const text = prvek('span');
+  const jmeno = prvek('span', o.jmeno, 'jmeno');
+  if (o.bojovy) jmeno.append(prvek('span', 'bojový důstojník', 'stitek-bo'));
+  text.append(jmeno, prvek('br'), prvek('span', (o.klan_nazev ? o.klan_nazev + ' · ' : '') + o.klan, 'klan'));
+  const bitvy = prvek('span', undefined, 'bitvy cislo');
+  bitvy.append(prvek('b', o.bitvy == null ? '?' : o.bitvy.toLocaleString('cs')), 'bitev');
+  const wn8 = prvek('span', o.wn8 ?? '?', 'wn8-hodnota cislo');
+  wn8.style.background = barva(o.wn8);
+  r.append(pruh, znak, text, bitvy, wn8);
+  return r;
+}
+
 function vykresli() {
   const mez = new Date(data.dnes);
   mez.setDate(mez.getDate() - Number($('obdobi').value));
+  const q = $('nick').value.trim().toLowerCase();
   const od = $('od').value === '' ? null : Number($('od').value);
   const po = $('do').value === '' ? null : Number($('do').value);
+  const klan = $('klan').value, razeni = $('razeni').value;
   const vyber = data.odchody
     .filter(o => new Date(o.datum) >= mez)
-    .filter(o => (od === null || (o.wn8 !== null && o.wn8 >= od)) && (po === null || (o.wn8 !== null && o.wn8 <= po)))
-    .sort((a, b) => b.datum.localeCompare(a.datum) || (b.wn8 ?? -1) - (a.wn8 ?? -1));
+    .filter(o => !q || o.jmeno.toLowerCase().includes(q))
+    .filter(o => !klan || o.klan === klan)
+    .filter(o => !$('bo').checked || o.bojovy)
+    .filter(o => (od === null || (o.wn8 !== null && o.wn8 >= od)) && (po === null || (o.wn8 !== null && o.wn8 <= po)));
+  const porovnej = {
+    wn8: (a, b) => (b.wn8 ?? -1) - (a.wn8 ?? -1),
+    bitvy: (a, b) => (b.bitvy ?? -1) - (a.bitvy ?? -1),
+    jmeno: (a, b) => a.jmeno.localeCompare(b.jmeno)
+  }[razeni];
+  vyber.sort((a, b) => b.datum.localeCompare(a.datum) || porovnej(a, b));
 
-  $('seznam').replaceChildren(...vyber.map(o => {
-    const karta = prvek('article');
-    karta.style.background = o.wn8 === null ? '#475569' : barvy.find(b => o.wn8 >= b[0])[1];
-    const nadpis = prvek('h2', o.jmeno + (o.bojovy ? ' ★ bojový důstojník' : ''));
-    karta.tabIndex = 0;
-    karta.onclick = () => detail(o);
-    karta.onkeydown = e => { if (e.key === 'Enter') detail(o); };
-    const dole = prvek('div', undefined, 'dole');
-    dole.append(prvek('span', 'bitvy: ' + (o.bitvy ?? '?')), prvek('span', 'WN8: ' + (o.wn8 ?? '?')));
-    const klan = prvek('div', undefined, 'klan');
-    if (o.ikona) {
-      const znak = prvek('img');
-      znak.src = o.ikona;
-      znak.alt = '';
-      klan.append(znak);
+  const casti = [];
+  let posledni = null, pocet = null;
+  for (const o of vyber) {
+    if (o.datum !== posledni) {
+      posledni = o.datum;
+      const hlavicka = prvek('div', undefined, 'den');
+      pocet = prvek('span');
+      hlavicka.append(prvek('h2', popisDne(o.datum)), pocet);
+      casti.push(hlavicka);
+      pocet.n = 0;
     }
-    klan.append(prvek('span', o.klan + ' · ' + o.datum.split('-').reverse().join('. ')));
-    karta.append(nadpis, klan, dole);
-    return karta;
-  }));
-  if (!vyber.length) $('seznam').append(prvek('p', 'Za zvolené období nikdo neodešel.'));
-  $('info').textContent = 'Hráčů: ' + vyber.length + ' · klany: ' + (data.klany.length > 10 ? data.klany.length : data.klany.join(', ')) + ' · aktualizováno ' + data.aktualizace;
+    pocet.n++;
+    pocet.textContent = pocet.n + ' ' + (pocet.n === 1 ? 'hráč' : pocet.n < 5 ? 'hráči' : 'hráčů');
+    casti.push(radek(o));
+  }
+  if (!vyber.length) casti.push(prvek('p', 'Pro tento výběr nikdo neodešel.', 'prazdno'));
+  $('seznam').replaceChildren(...casti);
+  $('info').textContent = vyber.length + ' hráčů · aktualizováno ' + data.aktualizace;
 }
 
-for (const id of ['obdobi', 'od', 'do']) $(id).addEventListener('input', vykresli);
+for (const k of [...new Set(data.odchody.map(o => o.klan))].sort((a, b) => a.localeCompare(b))) {
+  const m = prvek('option', k);
+  m.value = k;
+  $('klan').append(m);
+}
+for (const id of ['obdobi', 'nick', 'od', 'do', 'klan', 'razeni', 'bo']) $(id).addEventListener('input', vykresli);
 vykresli();
 </script>
 </body>

@@ -4,51 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Volní hráči</title>
-<style>
-  body { margin: 0; padding: 24px; background: #131b2e; color: #e5e9f0; font: 15px/1.4 "Segoe UI", sans-serif; }
-  nav { margin-bottom: 14px; }
-  nav a { color: #7cc4ff; margin-right: 16px; font-weight: 600; }
-  header { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; background: #1e293b; border-radius: 12px; padding: 16px 20px; }
-  h1 { margin: 0; font-size: 22px; }
-  input { background: #334155; color: inherit; border: 1px solid #475569; border-radius: 6px; padding: 5px 8px; }
-  input[type=number] { width: 80px; }
-  #info, .pozn { color: #94a3b8; font-size: 13px; }
-  .tab { overflow-x: auto; margin-top: 16px; }
-  table { border-collapse: collapse; width: 100%; white-space: nowrap; }
-  th, td { padding: 7px 10px; border-bottom: 1px solid #334155; text-align: right; }
-  th:first-child, td:first-child { text-align: left; }
-  th { cursor: pointer; color: #94a3b8; font-size: 12px; text-transform: uppercase; }
-  td a { color: inherit; font-weight: 700; text-decoration: none; }
-  td:first-child, th:first-child { position: sticky; left: 0; background: #131b2e; }
-  @media (max-width: 600px) {
-    body { padding: 10px; font-size: 14px; }
-    header { padding: 12px; gap: 10px; }
-    h1 { font-size: 19px; width: 100%; }
-    input { font-size: 16px; }
-    input[type=number] { width: 70px; }
-    input[type=checkbox] { width: 18px; height: 18px; vertical-align: middle; }
-    th, td { padding: 9px 7px; }
-    td:first-child, th:first-child { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; box-shadow: 1px 0 #334155; }
-  }
-</style>
+<link rel="stylesheet" href="styl.css">
 </head>
 <body>
-<nav><a href="index.html">Odchody z klanů</a><a href="nabor.html">Volní hráči</a><a href="klany-czsk.html">CZ/SK klany</a></nav>
-<header>
-  <h1>Volní hráči</h1>
-  <label>Nick <input id="nick" placeholder="hledat"></label>
-  <label>WN8 <input id="od" type="number" placeholder="od"> <input id="do" type="number" placeholder="do"></label>
+<div class="pruh">
+  <span class="znacka">WoT klany</span>
+  <nav class="zalozky"><a href="index.html">Odchody</a><a class="aktivni" href="nabor.html">Volní hráči</a><a href="klany-czsk.html">CZ/SK klany</a></nav>
+</div>
+<div class="obsah">
+<h1>Volní hráči</h1>
+<p class="podtitul">Hráči, kteří odešli z CZ/SK klanu a zatím nikde nejsou, a aktivní hráči bez klanu s CZ/SK přezdívkou.</p>
+<div class="ovladani">
+  <label>Nick <input id="nick" type="search" placeholder="hledat"></label>
+  <label>WN8 <span class="dvojice"><input id="od" type="number" placeholder="od"><input id="do" type="number" placeholder="do"></span></label>
   <label>Klanů <input id="kl" type="number" min="0" placeholder="min."></label>
-  <label><input type="checkbox" id="o279"> 279(e)</label>
-  <label><input type="checkbox" id="o907"> 907</label>
-  <label><input type="checkbox" id="chf"> Chieftain</label>
-  <label><input type="checkbox" id="br"> Black Rock</label>
-  <label><input type="checkbox" id="dravec"> Dravec</label>
-  <label><input type="checkbox" id="vict"> Victorious</label>
-  <span id="info"></span>
-</header>
-<div class="tab"><table><thead><tr id="hlava"></tr></thead><tbody id="telo"></tbody></table></div>
-<p class="pozn">Hráči, kteří od začátku sledování odešli z CZ/SK klanu a zatím nikde nejsou, a aktivní hráči bez klanu s CZ/SK přezdívkou. Klanů je počet různých CZ/SK klanů, ve kterých hráč dosud byl. TX, T8 a T6 jsou počty odehraných tanků daného tieru. Pomlčka u 7D, 14D a 30D znamená, že ještě nemáme dost stará data.</p>
+  <label class="zaskrt"><input type="checkbox" id="o279"> 279(e)</label>
+  <label class="zaskrt"><input type="checkbox" id="o907"> 907</label>
+  <label class="zaskrt"><input type="checkbox" id="chf"> Chieftain</label>
+  <label class="zaskrt"><input type="checkbox" id="br"> Black Rock</label>
+  <label class="zaskrt"><input type="checkbox" id="dravec"> Dravec</label>
+  <label class="zaskrt"><input type="checkbox" id="vict"> Victorious</label>
+  <span id="info" class="stav"></span>
+</div>
+<div class="tabulka"><table><thead><tr id="hlava"></tr></thead><tbody id="telo"></tbody></table></div>
+<p class="pozn">Klanů je počet různých CZ/SK klanů, ve kterých hráč dosud byl. TX, T8 a T6 jsou počty odehraných tanků daného tieru. Pomlčka u 7D, 14D a 30D znamená, že ještě nemáme dost stará data. Kliknutím na záhlaví sloupce se řadí.</p>
+</div>
 <script>
 const data = /*DATA*/null;
 const $ = id => document.getElementById(id);

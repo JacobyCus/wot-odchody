@@ -63,6 +63,7 @@ jobs:
           cp odchody.html web/index.html
           cp klany-czsk.html web/
           cp nabor.html web/
+          cp styl.css web/
 
       - uses: actions/upload-pages-artifact@v3
         with:

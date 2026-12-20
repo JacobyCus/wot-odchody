@@ -1,31 +1,28 @@
 <!DOCTYPE html>
 <html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CZ/SK klany</title>
-<style>
-body{margin:0;padding:24px;background:#131b2e;color:#e5e9f0;font:15px/1.4 "Segoe UI",sans-serif}
-input,select{background:#334155;color:inherit;border:1px solid #475569;border-radius:6px;padding:6px 10px;margin-right:8px}
-table{border-collapse:collapse;width:100%;margin-top:16px}td,th{padding:6px 10px;border-bottom:1px solid #334155;text-align:left}
-a{color:#7cc4ff}
-@media (max-width: 600px) {
-  body{padding:10px;font-size:14px} h1{font-size:19px}
-  input,select{font-size:16px;width:100%;box-sizing:border-box;margin:0 0 8px}
-  table{table-layout:fixed} td,th{padding:8px 4px;overflow-wrap:anywhere}
-  th:nth-child(1){width:24%} th:nth-child(3){width:16%}
-  td:nth-child(4),th:nth-child(4){display:none}
-}
-</style></head><body>
-<nav style="font-weight:600"><a href="index.html">Odchody z klanů</a> · <a href="nabor.html">Volní hráči</a></nav>
+<link rel="stylesheet" href="styl.css">
+</head><body>
+<div class="pruh">
+  <span class="znacka">WoT klany</span>
+  <nav class="zalozky"><a href="index.html">Odchody</a><a href="nabor.html">Volní hráči</a><a class="aktivni" href="klany-czsk.html">CZ/SK klany</a></nav>
+</div>
+<div class="obsah">
 <h1>CZ/SK klany</h1>
-<input id="q" placeholder="hledat zkratku nebo název">
-<select id="t"><option value="ano">CZ/SK</option><option value="mozna">návrhy ke kontrole</option><option value="">všechny</option></select>
-<span id="n"></span>
-<table><thead><tr><th>Zkratka</th><th>Název</th><th>Členů</th><th>Proč je v seznamu</th></tr></thead><tbody id="b"></tbody></table>
+<p class="podtitul">Klany, jejichž členy sledujeme. Návrhy ke kontrole zatím sledované nejsou.</p>
+<div class="ovladani">
+  <label>Hledat <input id="q" type="search" placeholder="zkratka nebo název"></label>
+  <label>Zobrazit <select id="t"><option value="ano">CZ/SK</option><option value="mozna">návrhy ke kontrole</option><option value="">všechny</option></select></label>
+  <span id="n" class="stav"></span>
+</div>
+<div class="tabulka"><table class="text"><thead><tr><th>Zkratka</th><th>Název</th><th>Členů</th><th>Proč je v seznamu</th></tr></thead><tbody id="b"></tbody></table></div>
+</div>
 <script>
 const data=/*DATA*/null;
 const q=document.getElementById('q'),t=document.getElementById('t');
 function vykresli(){
   const h=q.value.toLowerCase();
   const v=data.filter(k=>(!t.value||k[3]===t.value)&&(k[0]+' '+k[1]).toLowerCase().includes(h));
-  document.getElementById('n').textContent='Klanů: '+v.length+' ';
+  document.getElementById('n').textContent='Klanů: '+v.length;
   document.getElementById('b').replaceChildren(...v.map(k=>{
     const tr=document.createElement('tr'),a=document.createElement('a');
     a.textContent=k[0];a.target='_blank';a.href='https://eu.wargaming.net/clans/wot/'+encodeURIComponent(k[4])+'/';
