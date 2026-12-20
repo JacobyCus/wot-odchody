@@ -13,11 +13,14 @@ function Get-Tanky {
 
 # pocty tanku podle tieru a vybrane odmenove tanky (podle odehranych vozidel)
 function Get-Garaz($odehrane, $tanky) {
-    $g = @{ tx = 0; t8 = 0; t6 = 0; o279 = $false; o907 = $false; chf = $false }
+    $g = @{ tx = 0; t8 = 0; t6 = 0; o279 = $false; o907 = $false; chf = $false; br = $false; dravec = $false; vict = $false }
     foreach ($t in @($odehrane)) {
         if (-not $t) { continue }
         $v = $tanky[[int]$t.tank_id]
         if (-not $v) { continue }
+        if ($v.short_name -eq 'Black Rock') { $g.br = $true }
+        if ($v.short_name -eq 'Dravec') { $g.dravec = $true }
+        if ($v.short_name -eq 'Victorious') { $g.vict = $true }
         if ($v.tier -eq 10) {
             $g.tx++
             if ($v.short_name -match '279') { $g.o279 = $true }
@@ -39,7 +42,7 @@ function Update-Volni($hraci, $dataDir) {
     foreach ($id in $ids) { $bezKlanu[$id] = $true }
     foreach ($id in @($volni.Keys)) { if (-not $bezKlanu[$id]) { $volni.Remove($id) } }
 
-    $stare = @($ids | Where-Object { -not $volni[$_] -or $volni[$_].den -ne $script:Den })
+    $stare = @($ids | Where-Object { -not $volni[$_] -or $volni[$_].den -ne $script:Den -or -not $volni[$_].PSObject.Properties['vict'] })
     if ($stare.Count) {
         $exp = Get-ExpHodnoty
         $tanky = Get-Tanky
@@ -55,6 +58,7 @@ function Update-Volni($hraci, $dataDir) {
                     winrate = [Math]::Round(100.0 * $s.wins / $s.battles, 2); wn8 = (Get-Wn8 $t $exp)
                     gr = $u.global_rating; xp = $s.battle_avg_xp; tx = $g.tx; t8 = $g.t8; t6 = $g.t6
                     o279 = $g.o279; o907 = $g.o907; chf = $g.chf
+                    br = $g.br; dravec = $g.dravec; vict = $g.vict
                 }
             } catch { Write-Warning "Volný hráč $id se nepodařilo načíst: $($_.Exception.Message)" }
         }
