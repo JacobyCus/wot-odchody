@@ -42,13 +42,20 @@ function Update-Volni($hraci, $dataDir) {
     foreach ($id in $ids) { $bezKlanu[$id] = $true }
     foreach ($id in @($volni.Keys)) { if (-not $bezKlanu[$id]) { $volni.Remove($id) } }
 
-    $stare = @($ids | Where-Object { -not $volni[$_] -or $volni[$_].den -ne $script:Den -or -not $volni[$_].PSObject.Properties['vict'] })
+    $stare = @($ids | Where-Object { -not $volni[$_] -or $volni[$_].den -ne $script:Den -or -not $volni[$_].PSObject.Properties['wtr'] })
     if ($stare.Count) {
         $exp = Get-ExpHodnoty
         $tanky = Get-Tanky
+        # WTR se da zjistit po 100 hracich najednou
+        $wtr = @{}
+        for ($i = 0; $i -lt $stare.Count; $i += 100) {
+            $davka = $stare[$i..([Math]::Min($i + 99, $stare.Count - 1))] -join ','
+            $data = Get-Api 'wot/account/wtr' @{ account_id = $davka }
+            foreach ($p in $data.PSObject.Properties) { if ($p.Value) { $wtr[$p.Name] = $p.Value.rating } }
+        }
         foreach ($id in $stare) {
             try {
-                $u = (Get-Api 'wot/account/info' @{ account_id = $id; fields = 'nickname,global_rating,statistics.all.battles,statistics.all.wins,statistics.all.battle_avg_xp' })."$id"
+                $u = (Get-Api 'wot/account/info' @{ account_id = $id; fields = 'nickname,statistics.all.battles,statistics.all.wins,statistics.all.battle_avg_xp' })."$id"
                 if (-not $u -or -not $u.statistics.all.battles) { continue }
                 $t = (Get-Api 'wot/tanks/stats' @{ account_id = $id; fields = 'tank_id,all.battles,all.damage_dealt,all.spotted,all.frags,all.dropped_capture_points,all.wins' })."$id"
                 $g = Get-Garaz $t $tanky
@@ -56,7 +63,7 @@ function Update-Volni($hraci, $dataDir) {
                 $volni[$id] = [pscustomobject]@{
                     den = $script:Den; account_id = [long]$id; jmeno = $u.nickname; bitvy = $s.battles
                     winrate = [Math]::Round(100.0 * $s.wins / $s.battles, 2); wn8 = (Get-Wn8 $t $exp)
-                    gr = $u.global_rating; xp = $s.battle_avg_xp; tx = $g.tx; t8 = $g.t8; t6 = $g.t6
+                    wtr = $wtr[$id]; xp = $s.battle_avg_xp; tx = $g.tx; t8 = $g.t8; t6 = $g.t6
                     o279 = $g.o279; o907 = $g.o907; chf = $g.chf
                     br = $g.br; dravec = $g.dravec; vict = $g.vict
                 }
