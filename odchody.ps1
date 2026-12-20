@@ -1,0 +1,318 @@
+﻿param(
+    [switch]$Tiche,        # neotevirat prohlizec a necekat na Enter
+    [switch]$Naplanovat    # zalozi kazdodenni spousteni ve Windows
+)
+
+$ErrorActionPreference = 'Stop'
+$Slozka = $PSScriptRoot
+$ApiUrl = 'https://api.worldoftanks.eu'
+$Wn8Url = 'https://static.modxvm.com/wn8-data-exp/json/wn8exp.json'
+
+. (Join-Path $PSScriptRoot 'detail.ps1')
+
+# ---------- pomocne funkce ----------
+
+function Read-Nastaveni($cesta) {
+    $n = @{ klic = ''; klany = @() }
+    foreach ($radek in Get-Content -LiteralPath $cesta -Encoding UTF8) {
+        if ($radek -match '^\s*#' -or $radek -notmatch '=') { continue }
+        $k, $v = $radek -split '=', 2
+        if ($k.Trim() -eq 'klic')  { $n.klic = $v.Trim() }
+        if ($k.Trim() -eq 'klany') { $n.klany = @($v -split '[,; ]+' | Where-Object { $_ } | ForEach-Object { $_.Trim('[', ']').ToUpper() }) }
+    }
+    return $n
+}
+
+function Read-Json($cesta) {
+    if (-not (Test-Path -LiteralPath $cesta)) { return $null }
+    $data = Get-Content -LiteralPath $cesta -Raw -Encoding UTF8 | ConvertFrom-Json
+    return $data
+}
+
+function Save-Text($cesta, $text) {
+    # nejdriv do docasneho souboru, at pri padu nezustane rozbity soubor
+    $tmp = "$cesta.tmp"
+    [IO.File]::WriteAllText($tmp, $text, (New-Object Text.UTF8Encoding $false))
+    Move-Item -LiteralPath $tmp -Destination $cesta -Force
+}
+
+function Get-Api($metoda, $parametry) {
+    $telo = @{ application_id = $script:Klic } + $parametry
+    for ($pokus = 1; $pokus -le 4; $pokus++) {
+        Start-Sleep -Milliseconds 150
+        try {
+            $http = Invoke-WebRequest -Uri "$ApiUrl/$metoda/" -Method Post -Body $telo -TimeoutSec 60 -UseBasicParsing
+        } catch {
+            if ($pokus -eq 4) { throw }
+            Start-Sleep -Seconds (2 * $pokus)
+            continue
+        }
+        $odpoved = [Text.Encoding]::UTF8.GetString($http.RawContentStream.ToArray()) | ConvertFrom-Json
+        if ($odpoved.status -eq 'ok') { return $odpoved.data }
+        if ($odpoved.error.message -ne 'REQUEST_LIMIT_EXCEEDED') { break }
+        Start-Sleep -Seconds $pokus
+    }
+    throw "Wargaming API ($metoda): $($odpoved.error.message)"
+}
+
+function Find-Klan($tag) {
+    $nalezene = Get-Api 'wot/clans/list' @{ search = $tag; fields = 'clan_id,tag' }
+    foreach ($k in @($nalezene)) { if ($k.tag -eq $tag) { return $k.clan_id } }
+    return $null
+}
+
+function Get-ExpHodnoty {
+    $cache = Join-Path $Slozka 'data\wn8exp.json'
+    $stare = -not (Test-Path -LiteralPath $cache) -or ((Get-Date) - (Get-Item -LiteralPath $cache).LastWriteTime).TotalDays -gt 7
+    if ($stare) {
+        try { Invoke-WebRequest -Uri $Wn8Url -OutFile $cache -UseBasicParsing -TimeoutSec 30 }
+        catch { Write-Warning "Hodnoty pro WN8 se nepodařilo stáhnout: $($_.Exception.Message)" }
+    }
+    $mapa = @{}
+    $json = Read-Json $cache
+    if ($json) { foreach ($t in $json.data) { $mapa[[int]$t.IDNum] = $t } }
+    return $mapa
+}
+
+function Get-Wn8($tanky, $exp) {
+    $dmg = 0.0; $spot = 0.0; $frag = 0.0; $def = 0.0; $win = 0.0
+    $eDmg = 0.0; $eSpot = 0.0; $eFrag = 0.0; $eDef = 0.0; $eWin = 0.0
+    foreach ($t in @($tanky)) {
+        if (-not $t) { continue }
+        $e = $exp[[int]$t.tank_id]
+        $s = $t.all
+        if (-not $e -or -not $s.battles) { continue }
+        $b = $s.battles
+        $dmg += $s.damage_dealt; $spot += $s.spotted; $frag += $s.frags
+        $def += $s.dropped_capture_points; $win += $s.wins
+        $eDmg += $e.expDamage * $b; $eSpot += $e.expSpot * $b; $eFrag += $e.expFrag * $b
+        $eDef += $e.expDef * $b; $eWin += $e.expWinRate / 100.0 * $b
+    }
+    if ($eDmg -le 0) { return $null }
+    $rD = [Math]::Max(0, ($dmg / $eDmg - 0.22) / 0.78)
+    $rW = [Math]::Max(0, ($win / $eWin - 0.71) / 0.29)
+    $rF = [Math]::Max(0, [Math]::Min($rD + 0.2, ($frag / $eFrag - 0.12) / 0.88))
+    $rS = [Math]::Max(0, [Math]::Min($rD + 0.1, ($spot / $eSpot - 0.38) / 0.62))
+    $rO = [Math]::Max(0, [Math]::Min($rD + 0.1, ($def / $eDef - 0.10) / 0.90))
+    $wn8 = 980 * $rD + 210 * $rD * $rF + 155 * $rF * $rS + 75 * $rO * $rF + 145 * [Math]::Min(1.8, $rW)
+    return [int][Math]::Round($wn8)
+}
+
+# porovna ulozeny seznam clenu s aktualnim
+function Compare-Clenove($stare, $nove) {
+    $ted = @{}
+    foreach ($c in @($nove)) { if ($c) { $ted["$($c.account_id)"] = $true } }
+    return @($stare | Where-Object { $_ -and -not $ted["$($_.account_id)"] })
+}
+
+function Read-Hraci($cesta) {
+    $mapa = @{}
+    $ulozene = Read-Json $cesta
+    if ($ulozene) { foreach ($p in $ulozene.PSObject.Properties) { $mapa[$p.Name] = $p.Value } }
+    return $mapa
+}
+
+# zjisti, kde sledovani hraci jsou; vrati ty, kteri od minula opustili klan
+function Update-Hraci($hraci, $sledovaneKlany) {
+    $sledovaneIds = @{}
+    foreach ($k in @($sledovaneKlany)) { $sledovaneIds["$k"] = $true }
+    $klice = @($hraci.Keys)
+    $aktualni = @{}
+    for ($i = 0; $i -lt $klice.Count; $i += 100) {
+        $davka = $klice[$i..([Math]::Min($i + 99, $klice.Count - 1))] -join ','
+        $data = Get-Api 'wot/account/info' @{ account_id = $davka; fields = 'clan_id' }
+        foreach ($p in $data.PSObject.Properties) { if ($p.Value) { $aktualni[$p.Name] = "$($p.Value.clan_id)" } }
+    }
+
+    $zmenene = @($aktualni.Keys | Where-Object { $aktualni[$_] -ne "$($hraci[$_].clan_id)" })
+    $tagy = @{}
+    $noveKlany = @($zmenene | ForEach-Object { $aktualni[$_] } | Where-Object { $_ } | Sort-Object -Unique)
+    for ($i = 0; $i -lt $noveKlany.Count; $i += 100) {
+        $davka = $noveKlany[$i..([Math]::Min($i + 99, $noveKlany.Count - 1))] -join ','
+        $data = Get-Api 'wot/clans/info' @{ clan_id = $davka; fields = 'tag' }
+        foreach ($p in $data.PSObject.Properties) { if ($p.Value) { $tagy[$p.Name] = $p.Value.tag } }
+    }
+
+    $vysledek = @()
+    foreach ($id in $zmenene) {
+        $h = $hraci[$id]
+        $puvodni = "$($h.clan_id)"
+        # odchod ze sledovaneho klanu uz zachytilo porovnani seznamu clenu
+        if ($puvodni -and -not $sledovaneIds[$puvodni]) {
+            $vysledek += [pscustomobject]@{ account_id = [long]$id; jmeno = $h.jmeno; klan = $h.klan; klan_id = $puvodni }
+        }
+        $h.clan_id = $aktualni[$id]
+        $h.klan = $tagy[$aktualni[$id]]
+    }
+    # ve sledovanem klanu ho hlida seznam clenu
+    foreach ($id in $klice) { if ($sledovaneIds["$($hraci[$id].clan_id)"]) { $hraci.Remove($id) } }
+    return $vysledek
+}
+
+function Write-Stranka($odchody, $klany) {
+    $data = ConvertTo-Json -Depth 7 -Compress -InputObject @{
+        aktualizace = (Get-Date -Format 'd. M. yyyy HH:mm')
+        dnes        = (Get-Date -Format 'yyyy-MM-dd')
+        klany       = @($klany)
+        odchody     = @($odchody)
+    }
+    $data = $data.Replace('<', '\u003c')
+    $sablona = Get-Content -LiteralPath (Join-Path $Slozka 'sablona.html') -Raw -Encoding UTF8
+    Save-Text (Join-Path $Slozka 'odchody.html') $sablona.Replace('/*DATA*/null', $data)
+}
+
+function Invoke-Aktualizace {
+    $nastaveni = Read-Nastaveni (Join-Path $Slozka 'nastaveni.txt')
+    if ($nastaveni.klic -notmatch '^[0-9a-fA-F]{16,}$') { throw 'V souboru nastaveni.txt chybí API klíč (řádek klic=).' }
+    if (-not $nastaveni.klany.Count) { throw 'V souboru nastaveni.txt chybí zkratky klanů (řádek klany=).' }
+    $script:Klic = $nastaveni.klic
+
+    $dataDir = Join-Path $Slozka 'data'
+    New-Item -ItemType Directory -Force $dataDir | Out-Null
+    $stavSoubor = Join-Path $dataDir 'clenove.json'
+    $odchodySoubor = Join-Path $dataDir 'odchody.json'
+
+    $stav = @{}
+    $ulozeny = Read-Json $stavSoubor
+    if ($ulozeny) { foreach ($p in $ulozeny.PSObject.Properties) { $stav[$p.Name] = $p.Value } }
+    $odchody = @()
+    $ulozene = Read-Json $odchodySoubor
+    if ($ulozene) { $odchody = @($ulozene) }
+
+    # id klanu: z minula, ze seznamu CZ/SK klanu, nebo vyhledanim zkratky
+    $idKlanu = [ordered]@{}
+    foreach ($tag in $nastaveni.klany) {
+        if ($tag -eq 'CZSK') {
+            $seznam = Join-Path $dataDir 'klany-czsk.csv'
+            if (-not (Test-Path -LiteralPath $seznam)) { throw 'Chybí seznam CZ/SK klanů. Spusť nejdřív Najit-klany.bat.' }
+            foreach ($r in Import-Csv -LiteralPath $seznam -Delimiter ';' -Encoding UTF8) {
+                if ($r.czsk -eq 'ano') { $idKlanu[$r.tag] = $r.clan_id }
+            }
+            continue
+        }
+        $id = if ($stav[$tag]) { $stav[$tag].clan_id } else { Find-Klan $tag }
+        if ($id) { $idKlanu[$tag] = $id } else { Write-Warning "Klan [$tag] jsem nenašel, přeskakuji." }
+    }
+
+    # seznamy clenu po 100 klanech najednou
+    $infa = @{}
+    $vsechna = @($idKlanu.Values)
+    for ($i = 0; $i -lt $vsechna.Count; $i += 100) {
+        $davka = $vsechna[$i..([Math]::Min($i + 99, $vsechna.Count - 1))] -join ','
+        $data = Get-Api 'wot/clans/info' @{ clan_id = $davka; fields = 'tag,is_clan_disbanded,members.account_id,members.account_name' }
+        foreach ($p in $data.PSObject.Properties) { $infa[$p.Name] = $p.Value }
+    }
+
+    $odesli = @()
+    $sledovane = @()
+    foreach ($tag in @($idKlanu.Keys)) {
+        $id = $idKlanu[$tag]
+        $info = $infa["$id"]
+        if (-not $info) { Write-Warning "Klan [$tag] nevrátil žádná data, přeskakuji."; continue }
+        $clenove = @($info.members | Where-Object { $_ })
+        if (-not $clenove.Count -and -not $info.is_clan_disbanded) { Write-Warning "Klan [$tag] vrátil prázdný seznam, přeskakuji."; continue }
+
+        if ($stav[$tag]) {
+            foreach ($c in Compare-Clenove $stav[$tag].clenove $clenove) {
+                $odesli += [pscustomobject]@{ account_id = $c.account_id; jmeno = $c.account_name; klan = $tag }
+            }
+        } else {
+            Write-Host "Klan [$tag]: první uložení, $($clenove.Count) členů."
+        }
+        $stav[$tag] = @{ clan_id = $id; clenove = $clenove }
+        $sledovane += $tag
+    }
+
+    $hraciSoubor = Join-Path $dataDir 'hraci.json'
+    $hraci = Read-Hraci $hraciSoubor
+    # kdo odesel z klanu, toho sledujeme dal, i kdyz pujde do ciziho
+    foreach ($o in $odesli) {
+        $hraci["$($o.account_id)"] = [pscustomobject]@{ jmeno = $o.jmeno; clan_id = $null; klan = $null }
+    }
+    $odesli += @(Update-Hraci $hraci @($idKlanu.Values))
+
+    if ($odesli.Count) {
+        $exp = Get-ExpHodnoty
+        foreach ($o in $odesli) {
+            $bitvy = $null; $wn8 = $null
+            try {
+                $ucet = (Get-Api 'wot/account/info' @{ account_id = "$($o.account_id)"; fields = 'statistics.all.battles' })."$($o.account_id)"
+                if ($ucet) { $bitvy = $ucet.statistics.all.battles }
+                $tanky = (Get-Api 'wot/tanks/stats' @{ account_id = "$($o.account_id)"; fields = 'tank_id,all.battles,all.damage_dealt,all.spotted,all.frags,all.dropped_capture_points,all.wins' })."$($o.account_id)"
+                $wn8 = Get-Wn8 $tanky $exp
+            } catch { Write-Warning "Statistiky hráče $($o.jmeno) se nepodařilo načíst: $($_.Exception.Message)" }
+            $odchody += [pscustomobject]@{
+                datum = (Get-Date -Format 'yyyy-MM-dd'); account_id = $o.account_id; jmeno = $o.jmeno
+                klan = $o.klan; bitvy = $bitvy; wn8 = $wn8
+            }
+        }
+    }
+
+    # znak klanu, ze ktereho hrac odesel
+    $bezIkony = @{}
+    foreach ($o in $odchody) {
+        if ($o.ikona) { continue }
+        $kid = if ($o.klan_id) { "$($o.klan_id)" } else { "$($stav[$o.klan].clan_id)" }
+        if ($kid) { $bezIkony[$kid] = @($bezIkony[$kid]) + $o }
+    }
+    $kids = @($bezIkony.Keys)
+    try {
+        for ($i = 0; $i -lt $kids.Count; $i += 100) {
+            $davka = $kids[$i..([Math]::Min($i + 99, $kids.Count - 1))] -join ','
+            $data = Get-Api 'wot/clans/info' @{ clan_id = $davka; fields = 'emblems.x64' }
+            foreach ($p in $data.PSObject.Properties) {
+                $url = $p.Value.emblems.x64.portal
+                if (-not $url) { continue }
+                foreach ($o in $bezIkony[$p.Name]) {
+                    if ($o) { $o | Add-Member -NotePropertyName ikona -NotePropertyValue ($url -replace '^http:', 'https:') -Force }
+                }
+            }
+        }
+    } catch { Write-Warning "Znaky klanů se nepodařilo načíst: $($_.Exception.Message)" }
+
+    # pocty bitev pro aktivitu a detail hrace; chyba tady nesmi shodit ulozeni odchodu
+    $slozkaBitev = Join-Path $dataDir 'bitvy'
+    try {
+        $ids = @($stav.Values | ForEach-Object { $_.clenove } | ForEach-Object { "$($_.account_id)" }) + @($hraci.Keys)
+        Save-Bitvy $ids $slozkaBitev
+    } catch { Write-Warning "Počty bitev se nepodařilo uložit: $($_.Exception.Message)" }
+    try { Add-Detail $odchody } catch { Write-Warning "Detaily hráčů se nepodařilo načíst: $($_.Exception.Message)" }
+    Add-Aktivita $odchody $slozkaBitev
+
+    # odchody ulozit driv nez novy seznam clenu, aby se pri chybe neztratily
+    Save-Text $odchodySoubor (ConvertTo-Json -Depth 6 -InputObject @($odchody))
+    Save-Text $stavSoubor (ConvertTo-Json -Depth 5 -Compress -InputObject $stav)
+    Save-Text $hraciSoubor (ConvertTo-Json -Depth 4 -Compress -InputObject $hraci)
+    Write-Stranka $odchody $sledovane
+    Write-Host "Hotovo. Nových odchodů: $($odesli.Count)"
+}
+
+function Register-Uloha {
+    $skript = Join-Path $Slozka 'odchody.ps1'
+    $akce = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$skript`" -Tiche"
+    $cas = New-ScheduledTaskTrigger -Daily -At '20:00'
+    # kdyz je pocitac ve 20:00 vypnuty, spusti se po nejblizsim zapnuti
+    $volby = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+    Register-ScheduledTask -TaskName 'WoT odchody' -Action $akce -Trigger $cas -Settings $volby -Force | Out-Null
+    Write-Host 'Nastaveno: program se spustí každý den ve 20:00.'
+}
+
+# ---------- spusteni ----------
+if ($MyInvocation.InvocationName -ne '.') {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $ProgressPreference = 'SilentlyContinue'
+    $chyba = $false
+    try {
+        if ($Naplanovat) { Register-Uloha }
+        else {
+            Invoke-Aktualizace
+            if (-not $Tiche) { Start-Process (Join-Path $Slozka 'odchody.html') }
+        }
+    } catch {
+        $chyba = $true
+        Write-Host "CHYBA: $($_.Exception.Message)" -ForegroundColor Red
+        Add-Content -LiteralPath (Join-Path $Slozka 'chyby.log') -Value "$(Get-Date -Format s) $($_.Exception.Message)" -Encoding UTF8
+    }
+    if (-not $Tiche -and ($chyba -or $Naplanovat)) { Read-Host 'Stiskni Enter' | Out-Null }
+    if ($chyba) { exit 1 }
+}

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odchody z klanů</title>
+<style>
+  body { margin: 0; padding: 24px; background: #131b2e; color: #e5e9f0; font: 16px/1.4 "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between;
+           background: #1e293b; border-radius: 12px; padding: 16px 20px; }
+  h1 { margin: 0; font-size: 22px; }
+  label { font-size: 14px; }
+  input, select { background: #334155; color: inherit; border: 1px solid #475569; border-radius: 6px; padding: 5px 8px; }
+  input { width: 80px; }
+  #info { color: #94a3b8; font-size: 14px; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 20px; }
+  article { border-radius: 10px; padding: 14px 16px; cursor: pointer; }
+  article:hover, article:focus-visible { filter: brightness(1.15); }
+  dialog { width: min(600px, 94vw); box-sizing: border-box; padding: 20px; border: 1px solid #475569;
+           border-radius: 16px; background: #1e293b; color: inherit; }
+  dialog::backdrop { background: #0009; }
+  dialog h2 { margin: 0; }
+  dialog h3 { font-size: 13px; color: #94a3b8; text-transform: uppercase; margin: 18px 0 8px; }
+  .hlava { display: flex; gap: 14px; align-items: center; }
+  .hlava img { width: 64px; height: 64px; }
+  .hlava .wn8 { margin-left: auto; border-radius: 10px; padding: 8px 14px; text-align: center; font-weight: 700; }
+  .zavrit { background: #334155; color: inherit; border: 0; border-radius: 8px; padding: 6px 11px; cursor: pointer; }
+  .mrizka { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: #334155; }
+  .mrizka div { background: #1e293b; text-align: center; padding: 8px; }
+  .mrizka b { display: block; font-size: 19px; }
+  .mrizka span, .pozn { font-size: 12px; color: #94a3b8; }
+  .historie { display: flex; flex-wrap: wrap; gap: 8px; }
+  .historie span { display: flex; align-items: center; gap: 6px; border: 1px solid #475569; border-radius: 8px;
+                   padding: 5px 10px; font-weight: 600; font-size: 14px; }
+  .historie img { width: 24px; height: 24px; }
+  .odkazy { display: flex; justify-content: space-around; margin-top: 20px; }
+  .odkazy a { color: #7cc4ff; font-weight: 700; border: 1px solid #475569; border-radius: 8px; padding: 9px 18px; text-decoration: none; }
+  article h2 { margin: 0 0 4px; font-size: 18px; text-align: center; }
+  article h2 a { color: inherit; text-decoration: none; }
+  .klan { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+  .klan img { width: 40px; height: 40px; }
+  .dole { display: flex; justify-content: space-between; border-top: 1px solid #ffffff33; margin-top: 8px; padding-top: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Odchody z klanů</h1>
+  <label>Období <select id="obdobi">
+    <option value="0">dnes</option><option value="6">7 dní</option><option value="29">30 dní</option><option value="99999">vše</option>
+  </select></label>
+  <label>WN8 <input id="od" type="number" placeholder="od"> <input id="do" type="number" placeholder="do"></label>
+  <span id="info"></span>
+</header>
+<main id="seznam"></main>
+<dialog id="detail"></dialog>
+<script>
+const data = /*DATA*/null;
+const $ = id => document.getElementById(id);
+// barvy podle obvykle WN8 stupnice
+const barvy = [[2900, '#5a3175'], [2450, '#83579d'], [2000, '#3972a8'], [1600, '#4a92b7'],
+               [1200, '#4d7326'], [900, '#849b24'], [650, '#c78c1f'], [450, '#c25a1a'], [0, '#a32b22']];
+
+function prvek(tag, text, trida) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (trida) e.className = trida;
+  return e;
+}
+
+function obrazek(src) {
+  const i = prvek('img');
+  i.src = src;
+  i.alt = '';
+  return i;
+}
+
+function mrizka(pole) {
+  const m = prvek('div', undefined, 'mrizka');
+  for (const [popis, hodnota] of pole) {
+    const bunka = prvek('div');
+    bunka.append(prvek('b', hodnota ?? '–'), prvek('span', popis));
+    m.append(bunka);
+  }
+  return m;
+}
+
+function detail(o) {
+  const hlava = prvek('div', undefined, 'hlava'), jmeno = prvek('div');
+  if (o.ikona) hlava.append(obrazek(o.ikona));
+  jmeno.append(prvek('h2', o.jmeno), prvek('div', (o.klan_nazev ? o.klan_nazev + ' · ' : '') + o.klan),
+               prvek('div', 'odešel ' + o.datum.split('-').reverse().join('. '), 'pozn'));
+  const wn8 = prvek('div', 'WN8 ' + (o.wn8 ?? '?'), 'wn8');
+  wn8.style.background = o.wn8 === null ? '#475569' : barvy.find(b => o.wn8 >= b[0])[1];
+  const zavrit = prvek('button', '✕', 'zavrit');
+  zavrit.onclick = () => $('detail').close();
+  hlava.append(jmeno, wn8, zavrit);
+
+  const historie = prvek('div', undefined, 'historie');
+  for (const k of o.historie ?? []) {
+    const stitek = prvek('span');
+    stitek.title = k.nazev + ', odchod ' + k.odesel;
+    if (k.ikona) stitek.append(obrazek(k.ikona));
+    stitek.append(k.tag);
+    historie.append(stitek);
+  }
+
+  const odkazy = prvek('div', undefined, 'odkazy');
+  const nick = encodeURIComponent(o.jmeno);
+  for (const [text, url] of [['LAB-VOLE', 'https://lab-vole.cz/Player?name=' + nick],
+                             ['WOT-LIFE', 'https://wot-life.com/eu/player/' + nick],
+                             ['TOMATO.GG', 'https://www.tomato.gg/stats/EU/' + nick + '=' + o.account_id]]) {
+    const a = prvek('a', text);
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noreferrer';
+    odkazy.append(a);
+  }
+
+  const cislo = x => x == null ? null : x.toLocaleString('cs');
+  const casti = [hlava, prvek('h3', 'Statistiky'),
+    mrizka([['bitvy', cislo(o.bitvy)], ['winrate', o.winrate == null ? null : cislo(o.winrate) + ' %'],
+            ['poškození', cislo(o.damage)], ['zničené', cislo(o.kills)], ['spotnuté', cislo(o.spotted)], ['obrana', cislo(o.defend)]]),
+    prvek('h3', 'Odehrané bitvy'),
+    mrizka([['7 dní', cislo(o.d7)], ['30 dní', cislo(o.d30)], ['60 dní', cislo(o.d60)]])];
+  if (o.od_data && [o.d7, o.d30, o.d60].some(x => x == null)) {
+    casti.push(prvek('div', 'Počty bitev sbíráme od ' + o.od_data.split('-').reverse().join('. ') + ', delší období se doplní postupně.', 'pozn'));
+  }
+  casti.push(prvek('h3', 'Historie klanů'), historie.childElementCount ? historie : prvek('div', 'Není k dispozici.', 'pozn'),
+    prvek('h3', 'Předchozí přezdívky'),
+    o.prezdivky?.length ? prvek('div', o.prezdivky.join(', ')) : prvek('div', 'Od začátku sledování žádná změna. Starší najdete přes odkazy dole.', 'pozn'),
+    odkazy);
+  $('detail').replaceChildren(...casti);
+  $('detail').showModal();
+}
+
+$('detail').addEventListener('click', e => { if (e.target === $('detail')) $('detail').close(); });
+
+function vykresli() {
+  const mez = new Date(data.dnes);
+  mez.setDate(mez.getDate() - Number($('obdobi').value));
+  const od = $('od').value === '' ? null : Number($('od').value);
+  const po = $('do').value === '' ? null : Number($('do').value);
+  const vyber = data.odchody
+    .filter(o => new Date(o.datum) >= mez)
+    .filter(o => (od === null || (o.wn8 !== null && o.wn8 >= od)) && (po === null || (o.wn8 !== null && o.wn8 <= po)))
+    .sort((a, b) => b.datum.localeCompare(a.datum) || (b.wn8 ?? -1) - (a.wn8 ?? -1));
+
+  $('seznam').replaceChildren(...vyber.map(o => {
+    const karta = prvek('article');
+    karta.style.background = o.wn8 === null ? '#475569' : barvy.find(b => o.wn8 >= b[0])[1];
+    const nadpis = prvek('h2', o.jmeno);
+    karta.tabIndex = 0;
+    karta.onclick = () => detail(o);
+    karta.onkeydown = e => { if (e.key === 'Enter') detail(o); };
+    const dole = prvek('div', undefined, 'dole');
+    dole.append(prvek('span', 'bitvy: ' + (o.bitvy ?? '?')), prvek('span', 'WN8: ' + (o.wn8 ?? '?')));
+    const klan = prvek('div', undefined, 'klan');
+    if (o.ikona) {
+      const znak = prvek('img');
+      znak.src = o.ikona;
+      znak.alt = '';
+      klan.append(znak);
+    }
+    klan.append(prvek('span', o.klan + ' · ' + o.datum.split('-').reverse().join('. ')));
+    karta.append(nadpis, klan, dole);
+    return karta;
+  }));
+  if (!vyber.length) $('seznam').append(prvek('p', 'Za zvolené období nikdo neodešel.'));
+  $('info').textContent = 'Hráčů: ' + vyber.length + ' · klany: ' + (data.klany.length > 10 ? data.klany.length : data.klany.join(', ')) + ' · aktualizováno ' + data.aktualizace;
+}
+
+for (const id of ['obdobi', 'od', 'do']) $(id).addEventListener('input', vykresli);
+vykresli();
+</script>
+</body>
+</html>
