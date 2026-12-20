@@ -2,8 +2,9 @@ name: Aktualizace odchodu
 
 on:
   schedule:
-    # cas je v UTC: v zime 6:17 a 19:17 naseho casu
-    - cron: '17 5,18 * * *'
+    # kazde 3 hodiny ceskeho casu, posledni ve 23:47
+    - cron: '47 2,5,8,11,14,17,20,23 * * *'
+      timezone: 'Europe/Prague'
   workflow_dispatch:
 
 permissions:

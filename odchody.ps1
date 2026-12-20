@@ -152,7 +152,7 @@ function Update-Hraci($hraci, $sledovaneKlany) {
 function Write-Stranka($odchody, $klany) {
     $data = ConvertTo-Json -Depth 7 -Compress -InputObject @{
         aktualizace = (Get-Date -Format 'd. M. yyyy HH:mm')
-        dnes        = (Get-Date -Format 'yyyy-MM-dd')
+        dnes        = $script:Den
         klany       = @($klany)
         odchody     = @($odchody)
     }
@@ -166,6 +166,7 @@ function Invoke-Aktualizace {
     if ($nastaveni.klic -notmatch '^[0-9a-fA-F]{16,}$') { throw 'V souboru nastaveni.txt chybí API klíč (řádek klic=).' }
     if (-not $nastaveni.klany.Count) { throw 'V souboru nastaveni.txt chybí zkratky klanů (řádek klany=).' }
     $script:Klic = $nastaveni.klic
+    $script:Den = Get-Date -Format 'yyyy-MM-dd'
 
     $dataDir = Join-Path $Slozka 'data'
     New-Item -ItemType Directory -Force $dataDir | Out-Null
@@ -242,7 +243,7 @@ function Invoke-Aktualizace {
                 $wn8 = Get-Wn8 $tanky $exp
             } catch { Write-Warning "Statistiky hráče $($o.jmeno) se nepodařilo načíst: $($_.Exception.Message)" }
             $odchody += [pscustomobject]@{
-                datum = (Get-Date -Format 'yyyy-MM-dd'); account_id = $o.account_id; jmeno = $o.jmeno
+                datum = $script:Den; account_id = $o.account_id; jmeno = $o.jmeno
                 klan = $o.klan; bitvy = $bitvy; wn8 = $wn8
             }
         }
@@ -274,7 +275,7 @@ function Invoke-Aktualizace {
     $slozkaBitev = Join-Path $dataDir 'bitvy'
     try {
         $ids = @($stav.Values | ForEach-Object { $_.clenove } | ForEach-Object { "$($_.account_id)" }) + @($hraci.Keys)
-        Save-Bitvy $ids $slozkaBitev
+        if (-not (Test-Path -LiteralPath (Join-Path $slozkaBitev "$($script:Den).csv"))) { Save-Bitvy $ids $slozkaBitev }
     } catch { Write-Warning "Počty bitev se nepodařilo uložit: $($_.Exception.Message)" }
     try { Add-Detail $odchody } catch { Write-Warning "Detaily hráčů se nepodařilo načíst: $($_.Exception.Message)" }
     Add-Aktivita $odchody $slozkaBitev
