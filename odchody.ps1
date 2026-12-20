@@ -9,6 +9,7 @@ $ApiUrl = 'https://api.worldoftanks.eu'
 $Wn8Url = 'https://static.modxvm.com/wn8-data-exp/json/wn8exp.json'
 
 . (Join-Path $PSScriptRoot 'detail.ps1')
+. (Join-Path $PSScriptRoot 'volni.ps1')
 
 # ---------- pomocne funkce ----------
 
@@ -89,11 +90,11 @@ function Get-Wn8($tanky, $exp) {
         $eDef += $e.expDef * $b; $eWin += $e.expWinRate / 100.0 * $b
     }
     if ($eDmg -le 0) { return $null }
-    $rD = [Math]::Max(0, ($dmg / $eDmg - 0.22) / 0.78)
-    $rW = [Math]::Max(0, ($win / $eWin - 0.71) / 0.29)
-    $rF = [Math]::Max(0, [Math]::Min($rD + 0.2, ($frag / $eFrag - 0.12) / 0.88))
-    $rS = [Math]::Max(0, [Math]::Min($rD + 0.1, ($spot / $eSpot - 0.38) / 0.62))
-    $rO = [Math]::Max(0, [Math]::Min($rD + 0.1, ($def / $eDef - 0.10) / 0.90))
+    $rD = [Math]::Max(0.0, ($dmg / $eDmg - 0.22) / 0.78)
+    $rW = [Math]::Max(0.0, ($win / $eWin - 0.71) / 0.29)
+    $rF = [Math]::Max(0.0, [Math]::Min($rD + 0.2, ($frag / $eFrag - 0.12) / 0.88))
+    $rS = [Math]::Max(0.0, [Math]::Min($rD + 0.1, ($spot / $eSpot - 0.38) / 0.62))
+    $rO = [Math]::Max(0.0, [Math]::Min($rD + 0.1, ($def / $eDef - 0.10) / 0.90))
     $wn8 = 980 * $rD + 210 * $rD * $rF + 155 * $rF * $rS + 75 * $rO * $rF + 145 * [Math]::Min(1.8, $rW)
     return [int][Math]::Round($wn8)
 }
@@ -230,6 +231,10 @@ function Invoke-Aktualizace {
     foreach ($o in $odesli) {
         $hraci["$($o.account_id)"] = [pscustomobject]@{ jmeno = $o.jmeno; clan_id = $null; klan = $null }
     }
+    # i drive zachycene odchody patri mezi sledovane hrace
+    foreach ($o in $odchody) {
+        if (-not $hraci["$($o.account_id)"]) { $hraci["$($o.account_id)"] = [pscustomobject]@{ jmeno = $o.jmeno; clan_id = $null; klan = $null } }
+    }
     $odesli += @(Update-Hraci $hraci @($idKlanu.Values))
 
     if ($odesli.Count) {
@@ -244,8 +249,21 @@ function Invoke-Aktualizace {
             } catch { Write-Warning "Statistiky hráče $($o.jmeno) se nepodařilo načíst: $($_.Exception.Message)" }
             $odchody += [pscustomobject]@{
                 datum = $script:Den; account_id = $o.account_id; jmeno = $o.jmeno
-                klan = $o.klan; bitvy = $bitvy; wn8 = $wn8
+                klan = $o.klan; bitvy = $bitvy; wn8 = $wn8; wn8ok = $true
             }
+        }
+    }
+
+    # jednorazovy prepocet WN8 u zaznamu ze starsi, chybne verze
+    $opravit = @($odchody | Where-Object { $_ -and -not $_.wn8ok })
+    if ($opravit.Count) {
+        $exp = Get-ExpHodnoty
+        foreach ($o in $opravit) {
+            try {
+                $tanky = (Get-Api 'wot/tanks/stats' @{ account_id = "$($o.account_id)"; fields = 'tank_id,all.battles,all.damage_dealt,all.spotted,all.frags,all.dropped_capture_points,all.wins' })."$($o.account_id)"
+                $o | Add-Member -NotePropertyName wn8 -NotePropertyValue (Get-Wn8 $tanky $exp) -Force
+                $o | Add-Member -NotePropertyName wn8ok -NotePropertyValue $true -Force
+            } catch { Write-Warning "WN8 hráče $($o.jmeno) se nepodařilo přepočítat: $($_.Exception.Message)" }
         }
     }
 
@@ -279,6 +297,7 @@ function Invoke-Aktualizace {
     } catch { Write-Warning "Počty bitev se nepodařilo uložit: $($_.Exception.Message)" }
     try { Add-Detail $odchody } catch { Write-Warning "Detaily hráčů se nepodařilo načíst: $($_.Exception.Message)" }
     Add-Aktivita $odchody $slozkaBitev
+    try { Update-Volni $hraci $dataDir } catch { Write-Warning "Volné hráče se nepodařilo zpracovat: $($_.Exception.Message)" }
 
     # odchody ulozit driv nez novy seznam clenu, aby se pri chybe neztratily
     Save-Text $odchodySoubor (ConvertTo-Json -Depth 6 -InputObject @($odchody))

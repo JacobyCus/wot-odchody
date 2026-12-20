@@ -44,13 +44,13 @@ function Read-Bitvy($soubor) {
 }
 
 # bitvy za 7, 30 a 60 dni; dokud tak stara data nejsou, zustane prazdne
-function Add-Aktivita($odchody, $slozkaBitev) {
+function Add-Aktivita($odchody, $slozkaBitev, $intervaly = @(7, 30, 60)) {
     $soubory = @(Get-ChildItem -LiteralPath $slozkaBitev -Filter '????-??-??.csv' -ErrorAction SilentlyContinue | Sort-Object BaseName)
     if (-not $soubory.Count) { return }
     $ted = Read-Bitvy $soubory[-1].FullName
     $prezdivky = Read-Hraci (Join-Path (Split-Path $slozkaBitev) 'prezdivky.json')
     $obdobi = @{}
-    foreach ($dni in 7, 30, 60) {
+    foreach ($dni in $intervaly) {
         $mez = (Get-Date).AddDays(-$dni).ToString('yyyy-MM-dd')
         $stary = @($soubory | Where-Object { $_.BaseName -le $mez })
         # o vic nez par dni starsi soubor by obdobi zkreslil
@@ -60,7 +60,7 @@ function Add-Aktivita($odchody, $slozkaBitev) {
     }
     foreach ($o in @($odchody)) {
         $id = "$($o.account_id)"
-        foreach ($dni in 7, 30, 60) {
+        foreach ($dni in $intervaly) {
             $rozdil = $null
             if ($obdobi[$dni] -and $ted.ContainsKey($id) -and $obdobi[$dni].ContainsKey($id)) { $rozdil = $ted[$id] - $obdobi[$dni][$id] }
             $o | Add-Member -NotePropertyName "d$dni" -NotePropertyValue $rozdil -Force
