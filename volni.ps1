@@ -42,10 +42,11 @@ function Update-Volni($hraci, $dataDir) {
     foreach ($id in $ids) { $bezKlanu[$id] = $true }
     foreach ($id in @($volni.Keys)) { if (-not $bezKlanu[$id]) { $volni.Remove($id) } }
 
-    $stare = @($ids | Where-Object { -not $volni[$_] -or $volni[$_].den -ne $script:Den -or -not $volni[$_].PSObject.Properties['wtr'] })
+    $stare = @($ids | Where-Object { -not $volni[$_] -or $volni[$_].den -ne $script:Den -or -not $volni[$_].PSObject.Properties['klanu'] })
     if ($stare.Count) {
         $exp = Get-ExpHodnoty
         $tanky = Get-Tanky
+        $klany = Read-Klany $dataDir
         # WTR se da zjistit po 100 hracich najednou
         $wtr = @{}
         for ($i = 0; $i -lt $stare.Count; $i += 100) {
@@ -59,13 +60,16 @@ function Update-Volni($hraci, $dataDir) {
                 if (-not $u -or -not $u.statistics.all.battles) { continue }
                 $t = (Get-Api 'wot/tanks/stats' @{ account_id = $id; fields = 'tank_id,all.battles,all.damage_dealt,all.spotted,all.frags,all.dropped_capture_points,all.wins' })."$id"
                 $g = Get-Garaz $t $tanky
+                # v kolika ruznych CZ/SK klanech uz byl
+                $historie = @((Get-Api 'wot/clans/memberhistory' @{ account_id = $id })."$id" | Where-Object { $_ } | ForEach-Object { "$($_.clan_id)" } | Sort-Object -Unique)
+                $pocetKlanu = @($historie | Where-Object { $klany.Contains($_) -and $klany[$_].czsk -eq 'ano' }).Count
                 $s = $u.statistics.all
                 $volni[$id] = [pscustomobject]@{
                     den = $script:Den; account_id = [long]$id; jmeno = $u.nickname; bitvy = $s.battles
                     winrate = [Math]::Round(100.0 * $s.wins / $s.battles, 2); wn8 = (Get-Wn8 $t $exp)
                     gr = $u.global_rating; wtr = $wtr[$id]; xp = $s.battle_avg_xp; tx = $g.tx; t8 = $g.t8; t6 = $g.t6
                     o279 = $g.o279; o907 = $g.o907; chf = $g.chf
-                    br = $g.br; dravec = $g.dravec; vict = $g.vict
+                    klanu = $pocetKlanu; br = $g.br; dravec = $g.dravec; vict = $g.vict
                 }
             } catch { Write-Warning "Volný hráč $id se nepodařilo načíst: $($_.Exception.Message)" }
         }
