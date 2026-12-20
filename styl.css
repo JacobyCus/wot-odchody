@@ -41,20 +41,26 @@ input[type=checkbox] { width: 17px; height: 17px; min-height: 0; accent-color: v
 .den { display: flex; align-items: baseline; justify-content: space-between; margin: 26px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--cara); }
 .den h2 { margin: 0; font-size: 15px; letter-spacing: .02em; }
 .den span { color: var(--tlumeny); font-size: 13px; }
-.radek { display: grid; grid-template-columns: 5px 44px minmax(0, 1fr) auto auto; align-items: center; gap: 14px; width: 100%;
-         padding: 10px 14px 10px 0; margin-bottom: 6px; text-align: left; font: inherit; color: inherit; cursor: pointer;
-         background: var(--plocha); border: 1px solid var(--cara); border-radius: 12px; overflow: hidden; }
-.radek:hover { background: var(--plocha2); border-color: #3a4a43; }
-.pruh-wn8 { align-self: stretch; }
-.radek img, .znak-prazdny { width: 40px; height: 40px; }
+#seznam { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+#seznam > .den, #seznam > .prazdno { grid-column: 1 / -1; }
+.dlazdice { position: relative; display: flex; flex-direction: column; gap: 14px; min-height: 150px; padding: 14px 16px 12px; text-align: left; font: inherit; color: var(--text); cursor: pointer;
+            background: linear-gradient(150deg, color-mix(in srgb, var(--b) 24%, var(--plocha)) 0%, var(--plocha) 62%);
+            border: 1px solid var(--cara); border-top: 3px solid var(--b); border-radius: 14px; overflow: hidden; }
+.dlazdice:hover { border-color: var(--b); transform: translateY(-2px); }
+.dlazdice .horni { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.dlazdice .klan-blok { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dlazdice img, .znak-prazdny { width: 36px; height: 36px; flex: none; }
 .znak-prazdny { border-radius: 8px; background: var(--plocha2); }
-.radek .jmeno { font-weight: 700; font-size: 16px; overflow-wrap: anywhere; }
-.radek .klan { color: var(--tlumeny); font-size: 13px; }
+.dlazdice .tag { font-weight: 800; font-size: 13px; letter-spacing: .06em; color: var(--tlumeny); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dlazdice .velke { text-align: right; line-height: 1; flex: none; }
+.dlazdice .velke b { display: block; font: 800 34px var(--cisla); color: var(--b); letter-spacing: -.03em; }
+.dlazdice .velke span { font-size: 10px; font-weight: 800; letter-spacing: .12em; color: var(--tlumeny); }
+.dlazdice .jmeno { font-weight: 800; font-size: 18px; overflow-wrap: anywhere; line-height: 1.2; }
+.dlazdice .dole { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--tlumeny); }
+.dlazdice .dole .stitek-bo { margin: 0; }
 .stitek-bo { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 99px; font-size: 11px; font-weight: 800;
              letter-spacing: .05em; text-transform: uppercase; vertical-align: 2px; color: var(--akcent); background: var(--akcent-tmavy); border: 1px solid #5c4a14; }
 .cislo { font-family: var(--cisla); font-variant-numeric: tabular-nums; }
-.radek .bitvy { text-align: right; color: var(--tlumeny); font-size: 13px; line-height: 1.2; }
-.radek .bitvy b { display: block; color: var(--text); font-size: 15px; }
 .wn8-hodnota { min-width: 76px; text-align: center; padding: 7px 10px; border-radius: 10px; font-weight: 800; font-size: 16px; color: #101511; }
 .prazdno { padding: 40px 0; text-align: center; color: var(--tlumeny); }
 
@@ -103,10 +109,9 @@ table.text td:first-child { position: static; }
   .ovladani label { flex: 1 1 130px; }
   input, select { font-size: 16px; }
   .stav { width: 100%; margin: 0; }
-  .radek { grid-template-columns: 5px 36px minmax(0, 1fr) auto; gap: 10px; padding-right: 10px; }
-  .radek img, .znak-prazdny { width: 34px; height: 34px; }
-  .radek .bitvy { display: none; }
-  .wn8-hodnota { min-width: 62px; padding: 6px 8px; font-size: 15px; }
+  #seznam { grid-template-columns: 1fr; gap: 8px; }
+  .dlazdice { min-height: 0; padding: 12px 14px; gap: 10px; }
+  .dlazdice .velke b { font-size: 28px; }
   dialog { padding: 14px; }
   .hlava { gap: 8px; }
   .hlava img { width: 44px; height: 44px; }
@@ -118,4 +123,4 @@ table.text td:first-child { position: static; }
   table.text td:nth-child(4), table.text th:nth-child(4) { display: none; }
   table.text { white-space: normal; }
 }
-@media (prefers-reduced-motion: no-preference) { .radek { transition: background .12s, border-color .12s; } }
+@media (prefers-reduced-motion: no-preference) { .dlazdice { transition: background .12s, border-color .12s; } }

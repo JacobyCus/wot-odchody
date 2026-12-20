@@ -34,6 +34,10 @@ const $ = id => document.getElementById(id);
 // barvy podle obvyklé WN8 stupnice, text na nich je tmavý
 const barvy = [[2900, '#c9a3e8'], [2450, '#b98bd6'], [2000, '#6fb0e8'], [1600, '#7ec8e3'],
                [1200, '#8fc25a'], [900, '#c5dc55'], [650, '#f0b33c'], [450, '#f0813c'], [0, '#f06a60']];
+// sytější tmavé odstíny pro dlaždice, na nich je text bílý
+const barvyDlazdic = [[2900, '#5a3175'], [2450, '#83579d'], [2000, '#3972a8'], [1600, '#4a92b7'],
+               [1200, '#4d7326'], [900, '#849b24'], [650, '#c78c1f'], [450, '#c25a1a'], [0, '#a32b22']];
+const barvaDlazdice = w => w == null ? '#475569' : barvyDlazdic.find(b => w >= b[0])[1];
 const barva = w => w == null ? '#8c9a93' : barvy.find(b => w >= b[0])[1];
 
 function prvek(tag, text, trida) {
@@ -124,21 +128,20 @@ function popisDne(datum) {
 }
 
 function radek(o) {
-  const r = prvek('button', undefined, 'radek');
+  const r = prvek('button', undefined, 'dlazdice');
   r.type = 'button';
+  r.style.setProperty('--b', barva(o.wn8));
   r.onclick = () => detail(o);
-  const pruh = prvek('span', undefined, 'pruh-wn8');
-  pruh.style.background = barva(o.wn8);
-  const znak = o.ikona ? obrazek(o.ikona) : prvek('span', undefined, 'znak-prazdny');
-  const text = prvek('span');
-  const jmeno = prvek('span', o.jmeno, 'jmeno');
-  if (o.bojovy) jmeno.append(prvek('span', 'bojový důstojník', 'stitek-bo'));
-  text.append(jmeno, prvek('br'), prvek('span', (o.klan_nazev ? o.klan_nazev + ' · ' : '') + o.klan, 'klan'));
-  const bitvy = prvek('span', undefined, 'bitvy cislo');
-  bitvy.append(prvek('b', o.bitvy == null ? '?' : o.bitvy.toLocaleString('cs')), 'bitev');
-  const wn8 = prvek('span', o.wn8 ?? '?', 'wn8-hodnota cislo');
-  wn8.style.background = barva(o.wn8);
-  r.append(pruh, znak, text, bitvy, wn8);
+  const horni = prvek('span', undefined, 'horni');
+  const klanBlok = prvek('span', undefined, 'klan-blok');
+  klanBlok.append(o.ikona ? obrazek(o.ikona) : prvek('span', undefined, 'znak-prazdny'), prvek('span', o.klan, 'tag'));
+  const velke = prvek('span', undefined, 'velke');
+  velke.append(prvek('b', o.wn8 ?? '?'), prvek('span', 'WN8'));
+  horni.append(klanBlok, velke);
+  const dole = prvek('span', undefined, 'dole cislo');
+  dole.append(prvek('span', (o.bitvy == null ? '?' : o.bitvy.toLocaleString('cs')) + ' bitev'));
+  if (o.bojovy) dole.append(prvek('span', 'bojový důstojník', 'stitek-bo'));
+  r.append(horni, prvek('span', o.jmeno, 'jmeno'), dole);
   return r;
 }
 
