@@ -116,18 +116,3 @@ function Get-JazykPopis($jazyky) {
     return (@($jazyky | Where-Object { $_ -in 'cs', 'sk' } | ForEach-Object { if ($_ -eq 'cs') { 'čeština' } else { 'slovenština' } }) -join ', ')
 }
 
-# stranka "Klany podle jazyka" z data\jazyky.csv (clan_id;tag;nazev;clenu;jazyky)
-function Write-Jazyky($dataDir) {
-    $klany = Read-Klany $dataDir
-    $soubor = Join-Path $dataDir 'jazyky.csv'
-    $radky = @()
-    if (Test-Path -LiteralPath $soubor) {
-        $radky = @(Import-Csv -LiteralPath $soubor -Delimiter ';' -Encoding UTF8 | Sort-Object { -[int]$_.clenu } | ForEach-Object {
-            $z = $klany["$($_.clan_id)"]
-            , @($_.tag, $_.nazev, [int]$_.clenu, $_.jazyky, $_.clan_id, $(if ($z) { $z.czsk } else { '' }))
-        })
-    }
-    $data = ConvertTo-Json -Depth 3 -Compress -InputObject $radky
-    $sablona = Get-Content -LiteralPath (Join-Path $Slozka 'klany-jazyk-sablona.html') -Raw -Encoding UTF8
-    Save-Text (Join-Path $Slozka 'klany-jazyk.html') $sablona.Replace('/*DATA*/null', $data.Replace('<', '\u003c'))
-}

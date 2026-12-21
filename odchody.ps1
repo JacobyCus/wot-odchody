@@ -316,7 +316,7 @@ function Invoke-Aktualizace {
     Save-Text $stavSoubor (ConvertTo-Json -Depth 5 -Compress -InputObject $stav)
     Save-Text $hraciSoubor (ConvertTo-Json -Depth 4 -Compress -InputObject $hraci)
     Write-Stranka $odchody $sledovane
-    try { Add-KlanyZPrechodu $hraci $dataDir; Write-Klany (Read-Klany $dataDir); Write-Jazyky $dataDir } catch { Write-Warning "Seznam klanů se nepodařilo doplnit: $($_.Exception.Message)" }
+    try { Add-KlanyZPrechodu $hraci $dataDir; Write-Klany (Read-Klany $dataDir) } catch { Write-Warning "Seznam klanů se nepodařilo doplnit: $($_.Exception.Message)" }
     Write-Host "Hotovo. Nových odchodů: $($odesli.Count)"
 }
 
