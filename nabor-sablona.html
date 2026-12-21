@@ -34,7 +34,7 @@ const data = /*DATA*/null;
 const $ = id => document.getElementById(id);
 const barvy = [[2900, '#c9a3e8'], [2450, '#b98bd6'], [2000, '#6fb0e8'], [1600, '#7ec8e3'],
                [1200, '#8fc25a'], [900, '#c5dc55'], [650, '#f0b33c'], [450, '#f0813c'], [0, '#f06a60']];
-const sloupce = [['jmeno', 'Nick'], ['bitvy', 'Bitvy'], ['winrate', 'WR %'], ['wn8', 'WN8'], ['gr', 'GR'], ['wtr', 'WTR'], ['klanu', 'Klanů'], ['tx', 'TX'], ['t8', 'T8'],
+const sloupce = [['jmeno', 'Nick'], ['bitvy', 'Bitvy'], ['winrate', 'WR %'], ['wn8', 'WN8'], ['w7', 'WN8 7D'], ['w30', 'WN8 30D'], ['gr', 'GR'], ['wtr', 'WTR'], ['klanu', 'Klanů'], ['tx', 'TX'], ['t8', 'T8'],
   ['t6', 'T6'], ['d7', '7D'], ['d14', '14D'], ['d30', '30D'], ['xp', 'Avg XP'], ['o279', '279'], ['o907', '907'], ['chf', 'CHF'], ['br', 'Black Rock'], ['dravec', 'Dravec'], ['vict', 'Victorious']];
 let razeni = 'wn8', smer = -1;
 
@@ -52,7 +52,7 @@ function bunka(h, klic) {
     td.textContent = v ? '✓' : '–';
   } else {
     td.textContent = v == null ? '–' : v.toLocaleString('cs');
-    if (klic === 'wn8' && v != null) td.style.color = barvy.find(b => v >= b[0])[1];
+    if ((klic === 'wn8' || klic === 'w7' || klic === 'w30') && v != null) td.style.color = barvy.find(b => v >= b[0])[1];
   }
   return td;
 }

@@ -12,6 +12,7 @@ $Wn8Url = 'https://static.modxvm.com/wn8-data-exp/json/wn8exp.json'
 . (Join-Path $PSScriptRoot 'volni.ps1')
 . (Join-Path $PSScriptRoot 'klany.ps1')
 . (Join-Path $PSScriptRoot 'prezdivky.ps1')
+. (Join-Path $PSScriptRoot 'wotlife.ps1')
 
 # ---------- pomocne funkce ----------
 
@@ -316,12 +317,14 @@ function Invoke-Aktualizace {
     } catch { Write-Warning "Počty bitev se nepodařilo uložit: $($_.Exception.Message)" }
     try { Add-Detail $odchody } catch { Write-Warning "Detaily hráčů se nepodařilo načíst: $($_.Exception.Message)" }
     Add-Aktivita $odchody $slozkaBitev
+    try { Update-WotLife $odchody $hraci $dataDir 40 } catch { Write-Warning "wot-life se nepodařilo zpracovat: $($_.Exception.Message)" }
     try { Update-Volni $hraci $dataDir } catch { Write-Warning "Volné hráče se nepodařilo zpracovat: $($_.Exception.Message)" }
 
     # odchody ulozit driv nez novy seznam clenu, aby se pri chybe neztratily
     Save-Text $odchodySoubor (ConvertTo-Json -Depth 6 -InputObject @($odchody))
     Save-Text $stavSoubor (ConvertTo-Json -Depth 5 -Compress -InputObject $stav)
     Save-Text $hraciSoubor (ConvertTo-Json -Depth 4 -Compress -InputObject $hraci)
+    try { Add-WotLifeData $odchody $dataDir } catch { Write-Warning "Hodnoty z wot-life se nepodařilo připojit: $($_.Exception.Message)" }
     Write-Stranka $odchody $sledovane
     try { Add-KlanyZPrechodu $hraci $dataDir; Write-Klany (Read-Klany $dataDir) } catch { Write-Warning "Seznam klanů se nepodařilo doplnit: $($_.Exception.Message)" }
     Write-Host "Hotovo. Nových odchodů: $($odesli.Count)"

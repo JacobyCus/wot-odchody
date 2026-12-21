@@ -102,6 +102,8 @@ function detail(o) {
   const casti = [hlava, prvek('h3', 'Statistiky'),
     mrizka([['bitvy', cislo(o.bitvy)], ['winrate', o.winrate == null ? null : cislo(o.winrate) + ' %'],
             ['poškození', cislo(o.damage)], ['zničené', cislo(o.kills)], ['spotnuté', cislo(o.spotted)], ['obrana', cislo(o.defend)]]),
+    prvek('h3', 'Recent WN8 (wot-life.com)'),
+    mrizka([['7 dní', o.w7 == null ? null : o.w7 + ' (' + o.b7 + ' bitev)'], ['30 dní', o.w30 == null ? null : o.w30 + ' (' + o.b30 + ' bitev)']]),
     prvek('h3', 'Odehrané bitvy'),
     mrizka([['7 dní', cislo(o.d7)], ['30 dní', cislo(o.d30)], ['60 dní', cislo(o.d60)]])];
   if (o.od_data && [o.d7, o.d30, o.d60].some(x => x == null)) {
@@ -140,6 +142,7 @@ function radek(o) {
   horni.append(klanBlok, velke);
   const dole = prvek('span', undefined, 'dole cislo');
   dole.append(prvek('span', (o.bitvy == null ? '?' : o.bitvy.toLocaleString('cs')) + ' bitev'));
+  if (o.w30 != null) dole.append(prvek('span', 'recent ' + o.w30, 'recent'));
   if (o.bojovy) dole.append(prvek('span', 'bojový důstojník', 'stitek-bo'));
   r.append(horni, prvek('span', o.jmeno, 'jmeno'), dole);
   return r;

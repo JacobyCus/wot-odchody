@@ -75,7 +75,9 @@ function Update-Volni($hraci, $dataDir) {
         }
     }
     Save-Text $soubor (ConvertTo-Json -Depth 4 -Compress -InputObject $volni)
-    Write-Nabor @($volni.Values) (Join-Path $dataDir 'bitvy')
+    $zobrazit = @($volni.Values | ForEach-Object { $_ | ConvertTo-Json -Depth 4 -Compress | ConvertFrom-Json })
+    try { Add-WotLifeData $zobrazit $dataDir } catch { Write-Warning "Hodnoty z wot-life se nepodařilo připojit: $($_.Exception.Message)" }
+    Write-Nabor $zobrazit (Join-Path $dataDir 'bitvy')
 }
 
 function Write-Nabor($hraci, $slozkaBitev) {
