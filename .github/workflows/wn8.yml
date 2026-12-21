@@ -1,9 +1,6 @@
 name: Tabulka WN8
 
 on:
-  schedule:
-    # kazde pondeli; tabulka ocekavanych hodnot z tomato.gg
-    - cron: '30 3 * * 1'
   workflow_dispatch:
 
 permissions:
