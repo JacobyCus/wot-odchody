@@ -183,6 +183,9 @@ function Invoke-Aktualizace {
     $ulozene = Read-Json $odchodySoubor
     if ($ulozene) { $odchody = @($ulozene) }
 
+    # klany, ktere ma fpcstat.cz v odchodech a my ne; chyba tady nesmi zastavit aktualizaci
+    try { Add-KlanyZFpc $dataDir } catch { Write-Warning "Klany z fpcstat.cz se nepodařilo doplnit: $($_.Exception.Message)" }
+
     # id klanu: z minula, ze seznamu CZ/SK klanu, nebo vyhledanim zkratky
     $idKlanu = [ordered]@{}
     foreach ($tag in $nastaveni.klany) {

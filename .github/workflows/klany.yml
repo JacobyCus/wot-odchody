@@ -3,8 +3,8 @@ name: Doplneni CZ/SK klanu
 on:
   schedule:
     # kazdou noc po posledni aktualizaci dne
-    - cron: '30 0 * * *'
-      timezone: 'Europe/Prague'
+    # UTC = 0:30 cesky cas v zime
+    - cron: '30 23 * * *'
   workflow_dispatch:
 
 permissions:

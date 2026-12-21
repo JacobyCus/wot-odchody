@@ -2,9 +2,9 @@ name: Aktualizace odchodu
 
 on:
   schedule:
-    # od 15:47 do 1:47 kazdou hodinu, jinak kazde 3 hodiny (2:47, 5:47, 8:47, 11:47, 14:47), cesky cas
-    - cron: '47 0,1,2,5,8,11,14,15,16,17,18,19,20,21,22,23 * * *'
-      timezone: 'Europe/Prague'
+    # UTC (cesky cas v zime minus 1 hodina; v lete se hodiny posunou o hodinu):
+    # od 15:47 do 1:47 kazdou hodinu, jinak kazde 3 hodiny (2:47, 5:47, 8:47, 11:47, 14:47) cesky cas
+    - cron: '47 0,1,4,7,10,13,14,15,16,17,18,19,20,21,22,23 * * *'
   workflow_dispatch:
 
 permissions:

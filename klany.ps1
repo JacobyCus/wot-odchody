@@ -56,3 +56,29 @@ function Add-KlanyZPrechodu($hraci, $dataDir) {
     }
     if ($zmena) { Save-Klany $klany $dataDir }
 }
+
+# klany z dnesnich odchodu na fpcstat.cz, ktere jeste nesledujeme; id klanu je v adrese znaku
+function Add-KlanyZFpc($dataDir) {
+    $klany = Read-Klany $dataDir
+    $hraci = Invoke-RestMethod 'https://fpcstat.cz/api/odchody/players' -TimeoutSec 60 -UserAgent 'wot-odchody'
+    $nove = @{}
+    foreach ($h in @($hraci)) {
+        $adresa = "$($h.emblems_small) $($h.emblems_large)"
+        if ($adresa -match '/(\d+)/emblem_') {
+            $id = $Matches[1]
+            if (-not $klany.Contains($id) -and -not $nove.ContainsKey($id)) { $nove[$id] = $true }
+        }
+    }
+    $ids = @($nove.Keys)
+    $pridano = 0
+    for ($i = 0; $i -lt $ids.Count; $i += 100) {
+        $davka = $ids[$i..([Math]::Min($i + 99, $ids.Count - 1))] -join ','
+        $data = Get-Api 'wot/clans/info' @{ clan_id = $davka; fields = 'tag,name,members_count,is_clan_disbanded' }
+        foreach ($p in $data.PSObject.Properties) {
+            $k = $p.Value
+            if ($k -and -not $k.is_clan_disbanded -and $k.members_count -gt 0 -and (Add-Klan $klany $p.Name $k.tag $k.name $k.members_count 'ano' 'z odchodů na fpcstat.cz')) { $pridano++ }
+        }
+    }
+    if ($pridano) { Save-Klany $klany $dataDir }
+    Write-Host "Z fpcstat.cz nově přidáno klanů: $pridano"
+}
