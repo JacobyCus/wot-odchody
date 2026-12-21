@@ -103,7 +103,7 @@ table.text td:first-child { position: static; }
 
 @media (max-width: 640px) {
   .pruh { padding: 0 12px; gap: 12px; }
-  .znacka { font-size: 12px; }
+  .znacka { display: none; }
   .zalozky a { padding: 17px 9px 15px; font-size: 14px; }
   .obsah { padding: 16px 12px 40px; }
   h1 { font-size: 23px; }
