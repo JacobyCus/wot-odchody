@@ -1,0 +1,15 @@
+name: Sonda jazyka klanu
+on: workflow_dispatch
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dotazy (jen jeden klan, klic se nevypisuje)
+        env:
+          K: ${{ secrets.WOT_KLIC }}
+        run: |
+          curl -s "https://api.worldoftanks.eu/wot/clans/info/?application_id=$K&clan_id=500045776" | python3 -c "import sys,json;c=json.load(sys.stdin)['data']['500045776'];print(sorted(c.keys()))"
+          curl -s "https://api.worldoftanks.eu/wgn/clans/info/?application_id=$K&clan_id=500045776" | python3 -c "import sys,json;d=json.load(sys.stdin);c=(d.get('data') or {}).get('500045776') or {};print(d.get('status'),sorted(c.keys()))"
+          curl -s -A "Mozilla/5.0" "https://eu.wargaming.net/clans/wot/500045776/" -o p.html -w "%{http_code} %{size_download}\n"
+          grep -o -i '.\{100\}speaking.\{150\}' p.html | head -2
+          grep -o -i 'language[^,;]\{0,60\}' p.html | head -5
