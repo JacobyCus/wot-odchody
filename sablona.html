@@ -101,7 +101,8 @@ function detail(o) {
   const cislo = x => x == null ? null : x.toLocaleString('cs');
   const casti = [hlava, prvek('h3', 'Statistiky'),
     mrizka([['bitvy', cislo(o.bitvy)], ['winrate', o.winrate == null ? null : cislo(o.winrate) + ' %'],
-            ['poslední bitva', o.posledni ? o.posledni.split('-').reverse().join('. ') : null], ['poškození', cislo(o.damage)], ['zničené', cislo(o.kills)], ['spotnuté', cislo(o.spotted)], ['obrana', cislo(o.defend)]]),
+            ['poslední bitva', o.posledni ? o.posledni.split('-').reverse().join('. ') : null], ['poškození', cislo(o.damage)], ['zničené', cislo(o.kills)], ['spotnuté', cislo(o.spotted)], ['obrana', cislo(o.defend)],
+            ['ofenzívy', cislo(o.ofenzivy)], ['šarvátky X', cislo(o.sx)]]),
     prvek('h3', 'Odehrané bitvy'),
     mrizka([['7 dní', cislo(o.d7)], ['30 dní', cislo(o.d30)], ['60 dní', cislo(o.d60)]])];
   if (o.zdroj) casti.push(prvek('div', 'Odchod převzatý z ' + o.zdroj + ' (klan jsme v tu chvíli ještě nesledovali).', 'pozn'));
@@ -152,6 +153,7 @@ function radek(o) {
   if (dni !== null && dni >= 1) dole.append(prvek('span', 'nehraje ' + dni + ' ' + (dni === 1 ? 'den' : dni < 5 ? 'dny' : 'dní'), 'nehraje'));
   if (spi(o)) r.classList.add('spi');
   if (o.bojovy) dole.append(prvek('span', 'bojový důstojník', 'stitek-bo'));
+  if ((o.ofenzivy ?? 0) >= 300) { const f = prvek('span', '✔ ofenzívy', 'stitek-of'); f.title = o.ofenzivy.toLocaleString('cs') + ' ofenzív'; dole.append(f); }
   r.append(horni, prvek('span', o.jmeno, 'jmeno'), dole);
   return r;
 }

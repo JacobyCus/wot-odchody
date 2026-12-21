@@ -113,12 +113,38 @@ function Update-Posledni($odchody) {
     $zaznamy = @($odchody | Where-Object { $_ -and $_.account_id })
     $ids = @($zaznamy | ForEach-Object { "$($_.account_id)" } | Sort-Object -Unique)
     $cas = @{}
+    $ofenzivy = @{}
     for ($i = 0; $i -lt $ids.Count; $i += 100) {
         $davka = $ids[$i..([Math]::Min($i + 99, $ids.Count - 1))] -join ','
-        $data = Get-Api 'wot/account/info' @{ account_id = $davka; fields = 'last_battle_time' }
-        foreach ($p in $data.PSObject.Properties) { if ($p.Value -and $p.Value.last_battle_time) { $cas[$p.Name] = [DateTimeOffset]::FromUnixTimeSeconds([long]$p.Value.last_battle_time).ToString('yyyy-MM-dd') } }
+        $data = Get-Api 'wot/account/info' @{ account_id = $davka; fields = 'last_battle_time,statistics.stronghold_defense.battles' }
+        foreach ($p in $data.PSObject.Properties) {
+            if (-not $p.Value) { continue }
+            if ($p.Value.last_battle_time) { $cas[$p.Name] = [DateTimeOffset]::FromUnixTimeSeconds([long]$p.Value.last_battle_time).ToString('yyyy-MM-dd') }
+            if ($null -ne $p.Value.statistics.stronghold_defense.battles) { $ofenzivy[$p.Name] = [int]$p.Value.statistics.stronghold_defense.battles }
+        }
     }
-    foreach ($o in $zaznamy) { $d = $cas["$($o.account_id)"]; if ($d) { $o | Add-Member -NotePropertyName posledni -NotePropertyValue $d -Force } }
+    foreach ($o in $zaznamy) {
+        $id = "$($o.account_id)"
+        if ($cas[$id]) { $o | Add-Member -NotePropertyName posledni -NotePropertyValue $cas[$id] -Force }
+        if ($ofenzivy.ContainsKey($id)) { $o | Add-Member -NotePropertyName ofenzivy -NotePropertyValue $ofenzivy[$id] -Force }
+    }
+    # sarvatky na X tieru jen jednou u kazdeho odchodu (potrebuji statistiky po tancich)
+    $chybi = @($zaznamy | Where-Object { -not $_.PSObject.Properties['sx'] })
+    if ($chybi.Count) {
+        $tanky = Get-Tanky
+        foreach ($o in $chybi) {
+            try { $o | Add-Member -NotePropertyName sx -NotePropertyValue (Get-SarvatkyX $o.account_id $tanky) -Force }
+            catch { Write-Warning "Šarvátky hráče $($o.account_id) se nepodařilo načíst: $($_.Exception.Message)" }
+        }
+    }
+}
+
+# pocet sarvatek odehranych na tancich X. tieru
+function Get-SarvatkyX($id, $tanky) {
+    $t = (Get-Api 'wot/tanks/stats' @{ account_id = "$id"; fields = 'tank_id,stronghold_skirmish.battles' })."$id"
+    $n = 0
+    foreach ($x in @($t)) { if ($x -and $tanky[[int]$x.tank_id].tier -eq 10) { $n += [int]$x.stronghold_skirmish.battles } }
+    return $n
 }
 
 # odchody z fpcstat.cz, ktere jsme sami zachytit nemohli (napr. klan pridany az po odchodu hrace);

@@ -42,7 +42,7 @@ function Update-Volni($hraci, $dataDir) {
     foreach ($id in $ids) { $bezKlanu[$id] = $true }
     foreach ($id in @($volni.Keys)) { if (-not $bezKlanu[$id]) { $volni.Remove($id) } }
 
-    $stare = @($ids | Where-Object { -not $volni[$_] -or $volni[$_].den -ne $script:Den -or -not $volni[$_].PSObject.Properties['klanu'] -or $volni[$_].wn8v -ne 6 -or -not $volni[$_].posledni })
+    $stare = @($ids | Where-Object { -not $volni[$_] -or $volni[$_].den -ne $script:Den -or -not $volni[$_].PSObject.Properties['klanu'] -or $volni[$_].wn8v -ne 6 -or -not $volni[$_].posledni -or -not $volni[$_].PSObject.Properties['ofenzivy'] })
     if ($stare.Count) {
         $exp = Get-ExpHodnoty
         $tanky = Get-Tanky
@@ -56,9 +56,9 @@ function Update-Volni($hraci, $dataDir) {
         }
         foreach ($id in $stare) {
             try {
-                $u = (Get-Api 'wot/account/info' @{ account_id = $id; fields = 'nickname,global_rating,last_battle_time,statistics.all.battles,statistics.all.wins,statistics.all.battle_avg_xp' })."$id"
+                $u = (Get-Api 'wot/account/info' @{ account_id = $id; fields = 'nickname,global_rating,last_battle_time,statistics.all.battles,statistics.all.wins,statistics.all.battle_avg_xp,statistics.stronghold_defense.battles' })."$id"
                 if (-not $u -or -not $u.statistics.all.battles) { continue }
-                $t = (Get-Api 'wot/tanks/stats' @{ account_id = $id; fields = 'tank_id,all.battles,all.damage_dealt,all.spotted,all.frags,all.dropped_capture_points,all.wins' })."$id"
+                $t = (Get-Api 'wot/tanks/stats' @{ account_id = $id; fields = 'tank_id,all.battles,stronghold_skirmish.battles' })."$id"
                 $g = Get-Garaz $t $tanky
                 # v kolika ruznych CZ/SK klanech uz byl
                 $historie = @((Get-Api 'wot/clans/memberhistory' @{ account_id = $id })."$id" | Where-Object { $_ } | ForEach-Object { "$($_.clan_id)" } | Sort-Object -Unique)
@@ -70,7 +70,8 @@ function Update-Volni($hraci, $dataDir) {
                     posledni = [DateTimeOffset]::FromUnixTimeSeconds([long]$u.last_battle_time).ToString('yyyy-MM-dd')
                     gr = $u.global_rating; wtr = $wtr[$id]; xp = $s.battle_avg_xp; tx = $g.tx; t8 = $g.t8; t6 = $g.t6
                     o279 = $g.o279; o907 = $g.o907; chf = $g.chf
-                    klanu = $pocetKlanu; br = $g.br; dravec = $g.dravec; vict = $g.vict
+                    klanu = $pocetKlanu; ofenzivy = [int]$u.statistics.stronghold_defense.battles
+                    sx = [int](@($t | Where-Object { $_ -and $tanky[[int]$_.tank_id].tier -eq 10 } | ForEach-Object { [int]$_.stronghold_skirmish.battles }) | Measure-Object -Sum).Sum; br = $g.br; dravec = $g.dravec; vict = $g.vict
                 }
             } catch { Write-Warning "Volný hráč $id se nepodařilo načíst: $($_.Exception.Message)" }
         }
@@ -81,7 +82,7 @@ function Update-Volni($hraci, $dataDir) {
 }
 
 function Write-Nabor($hraci, $slozkaBitev) {
-    Add-Aktivita $hraci $slozkaBitev @(7, 14, 30)
+    Add-Aktivita $hraci $slozkaBitev @(7, 14, 30, 60)
     $data = ConvertTo-Json -Depth 4 -Compress -InputObject @{ aktualizace = (Get-Date -Format 'd. M. yyyy HH:mm'); hraci = @($hraci) }
     $sablona = Get-Content -LiteralPath (Join-Path $Slozka 'nabor-sablona.html') -Raw -Encoding UTF8
     Save-Text (Join-Path $Slozka 'nabor.html') $sablona.Replace('/*DATA*/null', $data.Replace('<', '\u003c'))
