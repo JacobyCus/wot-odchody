@@ -23,6 +23,7 @@
   <label>WN8 <span class="dvojice"><input id="od" type="number" placeholder="od"><input id="do" type="number" placeholder="do"></span></label>
   <label>Řazení <select id="razeni"><option value="wn8">podle WN8</option><option value="bitvy">podle bitev</option><option value="jmeno">podle jména</option></select></label>
   <label class="zaskrt"><input type="checkbox" id="bo"> jen bojoví důstojníci</label>
+  <label class="zaskrt"><input type="checkbox" id="of"> ofenzívy 300+</label>
   <span id="info" class="stav"></span>
 </div>
 <main id="seznam"></main>
@@ -170,6 +171,7 @@ function vykresli() {
     .filter(o => !q || o.jmeno.toLowerCase().includes(q))
     .filter(o => !klan || o.klan === klan)
     .filter(o => !$('bo').checked || o.bojovy)
+    .filter(o => !$('of').checked || (o.ofenzivy ?? 0) >= 300)
     .filter(o => (od === null || (o.wn8 !== null && o.wn8 >= od)) && (po === null || (o.wn8 !== null && o.wn8 <= po)));
   const porovnej = {
     wn8: (a, b) => (b.wn8 ?? -1) - (a.wn8 ?? -1),
@@ -203,7 +205,7 @@ for (const k of [...new Set(data.odchody.map(o => o.klan))].sort((a, b) => a.loc
   m.value = k;
   $('klan').append(m);
 }
-for (const id of ['obdobi', 'nick', 'od', 'do', 'klan', 'razeni', 'bo']) $(id).addEventListener('input', vykresli);
+for (const id of ['obdobi', 'nick', 'od', 'do', 'klan', 'razeni', 'bo', 'of']) $(id).addEventListener('input', vykresli);
 vykresli();
 </script>
 </body>
