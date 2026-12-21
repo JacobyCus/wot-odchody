@@ -138,4 +138,3 @@ table.text td:first-child { position: static; }
   table.text { white-space: normal; }
 }
 @media (prefers-reduced-motion: no-preference) { .dlazdice { transition: background .12s, border-color .12s; } }
-.dlazdice .recent { font-size: 11px; opacity: .85; font-weight: 700; }
