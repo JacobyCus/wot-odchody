@@ -120,8 +120,7 @@ table.text td:first-child { position: static; }
   .dlazdice .jmeno { grid-column: 2; grid-row: 1; font-size: 16px; }
   .dlazdice .tag { grid-column: 2; grid-row: 2; font-size: 13px; }
   .dlazdice .dole { grid-column: 2; grid-row: 3; margin: 0; justify-content: flex-start; }
-  .dlazdice .dole span:first-child { display: none; }
-  .dlazdice .dole .stitek-bo { margin-top: 4px; }
+  .dlazdice .dole { gap: 10px; font-size: 12px; flex-wrap: wrap; }
   .dlazdice .velke { grid-column: 3; grid-row: 1 / 4; align-self: center; }
   .dlazdice .velke b { font-size: 15px; letter-spacing: 0; padding: 7px 10px; min-width: 62px; text-align: center; border-radius: 10px; background: var(--b); color: #101511; }
   .dlazdice .velke span { display: none; }
