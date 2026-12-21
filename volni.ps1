@@ -42,7 +42,7 @@ function Update-Volni($hraci, $dataDir) {
     foreach ($id in $ids) { $bezKlanu[$id] = $true }
     foreach ($id in @($volni.Keys)) { if (-not $bezKlanu[$id]) { $volni.Remove($id) } }
 
-    $stare = @($ids | Where-Object { -not $volni[$_] -or $volni[$_].den -ne $script:Den -or -not $volni[$_].PSObject.Properties['klanu'] -or $volni[$_].wn8v -ne 6 })
+    $stare = @($ids | Where-Object { -not $volni[$_] -or $volni[$_].den -ne $script:Den -or -not $volni[$_].PSObject.Properties['klanu'] -or $volni[$_].wn8v -ne 6 -or -not $volni[$_].posledni })
     if ($stare.Count) {
         $exp = Get-ExpHodnoty
         $tanky = Get-Tanky
@@ -56,7 +56,7 @@ function Update-Volni($hraci, $dataDir) {
         }
         foreach ($id in $stare) {
             try {
-                $u = (Get-Api 'wot/account/info' @{ account_id = $id; fields = 'nickname,global_rating,statistics.all.battles,statistics.all.wins,statistics.all.battle_avg_xp' })."$id"
+                $u = (Get-Api 'wot/account/info' @{ account_id = $id; fields = 'nickname,global_rating,last_battle_time,statistics.all.battles,statistics.all.wins,statistics.all.battle_avg_xp' })."$id"
                 if (-not $u -or -not $u.statistics.all.battles) { continue }
                 $t = (Get-Api 'wot/tanks/stats' @{ account_id = $id; fields = 'tank_id,all.battles,all.damage_dealt,all.spotted,all.frags,all.dropped_capture_points,all.wins' })."$id"
                 $g = Get-Garaz $t $tanky
@@ -67,6 +67,7 @@ function Update-Volni($hraci, $dataDir) {
                 $volni[$id] = [pscustomobject]@{
                     den = $script:Den; account_id = [long]$id; jmeno = $u.nickname; bitvy = $s.battles
                     winrate = [Math]::Round(100.0 * $s.wins / $s.battles, 2); wn8 = (Get-Wn8Hrac $id $exp); wn8v = 6
+                    posledni = [DateTimeOffset]::FromUnixTimeSeconds([long]$u.last_battle_time).ToString('yyyy-MM-dd')
                     gr = $u.global_rating; wtr = $wtr[$id]; xp = $s.battle_avg_xp; tx = $g.tx; t8 = $g.t8; t6 = $g.t6
                     o279 = $g.o279; o907 = $g.o907; chf = $g.chf
                     klanu = $pocetKlanu; br = $g.br; dravec = $g.dravec; vict = $g.vict
