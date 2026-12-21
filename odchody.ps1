@@ -74,6 +74,10 @@ function Get-ExpHodnoty {
     $mapa = @{}
     $json = Read-Json $cache
     if ($json) { foreach ($t in $json.data) { $mapa[[int]$t.IDNum] = $t } }
+    # aktualni tabulka z tomato.gg (data\wn8-tomato.json, tyden stara nejvyse) ma prednost; XVM zustava jen pro tanky, ktere v ni chybi
+    $script:Wn8Verze = 1
+    $tom = Read-Json (Join-Path $Slozka 'data\wn8-tomato.json')
+    if ($tom -and $tom.data) { foreach ($t in $tom.data) { $mapa[[int]$t.IDNum] = $t }; $script:Wn8Verze = 2 }
     return $mapa
 }
 
@@ -249,6 +253,8 @@ function Invoke-Aktualizace {
     try { Add-VolniZPrezdivek $hraci $dataDir } catch { Write-Warning "Hledání podle přezdívek selhalo: $($_.Exception.Message)" }
     $odesli += @(Update-Hraci $hraci @($idKlanu.Values))
 
+    # tabulka WN8 se nacte vzdy, aby bylo jasne, ktera verze vypoctu plati
+    $exp = Get-ExpHodnoty
     if ($odesli.Count) {
         $exp = Get-ExpHodnoty
         foreach ($o in $odesli) {
@@ -261,13 +267,13 @@ function Invoke-Aktualizace {
             } catch { Write-Warning "Statistiky hráče $($o.jmeno) se nepodařilo načíst: $($_.Exception.Message)" }
             $odchody += [pscustomobject]@{
                 datum = $script:Den; account_id = $o.account_id; jmeno = $o.jmeno
-                klan = $o.klan; bitvy = $bitvy; wn8 = $wn8; wn8ok = $true; bojovy = [bool]$o.bojovy
+                klan = $o.klan; bitvy = $bitvy; wn8 = $wn8; wn8ok = $true; wn8v = $script:Wn8Verze; bojovy = [bool]$o.bojovy
             }
         }
     }
 
     # jednorazovy prepocet WN8 u zaznamu ze starsi, chybne verze
-    $opravit = @($odchody | Where-Object { $_ -and -not $_.wn8ok })
+    $opravit = @($odchody | Where-Object { $_ -and (-not $_.wn8ok -or ($(if ($_.wn8v) { [int]$_.wn8v } else { 1 }) -lt $script:Wn8Verze)) })
     if ($opravit.Count) {
         $exp = Get-ExpHodnoty
         foreach ($o in $opravit) {
@@ -275,6 +281,7 @@ function Invoke-Aktualizace {
                 $tanky = (Get-Api 'wot/tanks/stats' @{ account_id = "$($o.account_id)"; fields = 'tank_id,all.battles,all.damage_dealt,all.spotted,all.frags,all.dropped_capture_points,all.wins' })."$($o.account_id)"
                 $o | Add-Member -NotePropertyName wn8 -NotePropertyValue (Get-Wn8 $tanky $exp) -Force
                 $o | Add-Member -NotePropertyName wn8ok -NotePropertyValue $true -Force
+                $o | Add-Member -NotePropertyName wn8v -NotePropertyValue $script:Wn8Verze -Force
             } catch { Write-Warning "WN8 hráče $($o.jmeno) se nepodařilo přepočítat: $($_.Exception.Message)" }
         }
     }
