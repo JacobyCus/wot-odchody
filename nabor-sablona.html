@@ -21,9 +21,9 @@
   <label class="zaskrt"><input type="checkbox" id="o279"> 279(e)</label>
   <label class="zaskrt"><input type="checkbox" id="o907"> 907</label>
   <label class="zaskrt"><input type="checkbox" id="chf"> Chieftain</label>
-  <label class="zaskrt"><input type="checkbox" id="br"> Black Rock</label>
+  <label class="zaskrt"><input type="checkbox" id="br"> BR</label>
   <label class="zaskrt"><input type="checkbox" id="dravec"> Dravec</label>
-  <label class="zaskrt"><input type="checkbox" id="vict"> Victorious</label>
+  <label class="zaskrt"><input type="checkbox" id="vict"> Victor</label>
   <span id="info" class="stav"></span>
 </div>
 <div class="tabulka"><table><thead><tr id="hlava"></tr></thead><tbody id="telo"></tbody></table></div>
@@ -34,9 +34,11 @@ const data = /*DATA*/null;
 const $ = id => document.getElementById(id);
 const barvy = [[2900, '#c9a3e8'], [2450, '#b98bd6'], [2000, '#6fb0e8'], [1600, '#7ec8e3'],
                [1200, '#8fc25a'], [900, '#c5dc55'], [650, '#f0b33c'], [450, '#f0813c'], [0, '#f06a60']];
-const sloupce = [['jmeno', 'Nick'], ['bitvy', 'Bitvy'], ['winrate', 'WR %'], ['wn8', 'WN8'], ['gr', 'GR'], ['wtr', 'WTR'], ['klanu', 'Klanů'], ['posledni', 'Poslední bitva'], ['tx', 'TX'], ['t8', 'T8'],
-  ['t6', 'T6'], ['ofenzivy', 'Ofenzívy'], ['sx', 'Šarvátky X'], ['xp', 'Avg XP'], ['o279', '279'], ['o907', '907'], ['chf', 'CHF'], ['br', 'Black Rock'], ['dravec', 'Dravec'], ['vict', 'Victorious']];
+const sloupce = [['jmeno', 'Nick'], ['bitvy', 'Bitvy'], ['winrate', 'WR %'], ['wn8', 'WN8'], ['gr', 'GR'], ['wtr', 'WTR'], ['klanu', 'Klanů'], ['posledni', 'Dní od bitvy'], ['tx', 'TX'], ['t8', 'T8'],
+  ['t6', 'T6'], ['ofenzivy', 'Ofenzívy'], ['sx', 'Šarvátky X'], ['xp', 'Avg XP'], ['o279', '279'], ['o907', '907'], ['chf', 'CHF'], ['br', 'BR'], ['dravec', 'Dravec'], ['vict', 'Victor']];
 let razeni = 'wn8', smer = -1;
+
+function dniOdBitvy(h) { return h.posledni ? Math.max(0, Math.round((Date.now() - new Date(h.posledni)) / 864e5)) : null; }
 
 function bunka(h, klic) {
   const td = document.createElement('td');
@@ -49,10 +51,10 @@ function bunka(h, klic) {
     a.rel = 'noreferrer';
     td.append(a);
   } else if (klic === 'posledni') {
-    td.textContent = v ? v.split('-').reverse().join('. ') : '–';
+    const dni = dniOdBitvy(h);
+    td.textContent = dni === null ? '–' : dni;
     if (v) {
-      const dni = Math.round((Date.now() - new Date(v)) / 864e5);
-      td.title = dni <= 0 ? 'dnes' : 'před ' + dni + ' dny';
+      td.title = v.split('-').reverse().join('. ');
       if (dni > 30) td.style.color = '#f06a60'; else if (dni > 7) td.style.color = '#f0b33c';
     }
   } else if (typeof v === 'boolean') {
@@ -72,7 +74,7 @@ function vykresli() {
       && (od === null || (h.wn8 !== null && h.wn8 >= od)) && (po === null || (h.wn8 !== null && h.wn8 <= po))
       && ($('kl').value === '' || (h.klanu ?? 0) >= Number($('kl').value))
       && ['o279', 'o907', 'chf', 'br', 'dravec', 'vict'].every(k => !$(k).checked || h[k]))
-    .sort((a, b) => smer * (razeni === 'jmeno' ? a.jmeno.localeCompare(b.jmeno) : razeni === 'posledni' ? (a.posledni || '').localeCompare(b.posledni || '') : (a[razeni] ?? -1) - (b[razeni] ?? -1)));
+    .sort((a, b) => smer * (razeni === 'jmeno' ? a.jmeno.localeCompare(b.jmeno) : razeni === 'posledni' ? (dniOdBitvy(a) ?? 1e9) - (dniOdBitvy(b) ?? 1e9) : (a[razeni] ?? -1) - (b[razeni] ?? -1)));
   $('telo').replaceChildren(...vyber.map(h => {
     const tr = document.createElement('tr');
     tr.append(...sloupce.map(s => bunka(h, s[0])));
