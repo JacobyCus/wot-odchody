@@ -24,6 +24,7 @@ jobs:
           path: data
       - name: Precist tabulku z tomato.gg
         shell: bash
+        timeout-minutes: 15
         run: |
           npm init -y > /dev/null
           npm install playwright > /dev/null

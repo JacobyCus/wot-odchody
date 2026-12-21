@@ -7,8 +7,10 @@ const cislo = s => Number(String(s).replace(/[%\s,]/g, ''));
 
 async function patro(browser, t) {
   const p = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+  p.setDefaultTimeout(20000);
   try {
-    await p.goto('https://tomato.gg/wnx/', { waitUntil: 'networkidle', timeout: 90000 });
+    await p.goto('https://tomato.gg/wnx/', { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await p.waitForSelector('table tbody tr', { timeout: 30000 });
     await p.getByText('WN8 Expected Values', { exact: true }).first().click();
     await p.waitForTimeout(2500);
     await p.getByText('Show 50', { exact: false }).first().click();
@@ -39,7 +41,7 @@ async function patro(browser, t) {
   const vse = [];
   for (const t of ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI']) {
     let r = [];
-    for (let pokus = 0; pokus < 3 && !r.length; pokus++) {
+    for (let pokus = 0; pokus < 2 && !r.length; pokus++) {
       try { r = await patro(browser, t); } catch (e) { console.error(`Patro ${t}, pokus ${pokus + 1}: ${e.message}`); }
     }
     console.log(`Patro ${t}: ${r.length} tanku`);
