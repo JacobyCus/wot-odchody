@@ -8,7 +8,7 @@ function Get-Vzorec($rD,$rF,$rS,$rO,$rW) {
   $cD=[Math]::Max(0.0,($rD-0.22)/0.78); $cW=[Math]::Max(0.0,($rW-0.71)/0.29)
   $cF=[Math]::Max(0.0,[Math]::Min($cD+0.2,($rF-0.12)/0.88)); $cS=[Math]::Max(0.0,[Math]::Min($cD+0.1,($rS-0.38)/0.62)); $cO=[Math]::Max(0.0,[Math]::Min($cD+0.1,($rO-0.10)/0.90))
   return [int](980*$cD + 210*$cD*$cF + 155*$cF*$cS + 75*$cO*$cF + 145*[Math]::Min(1.8,$cW)) }
-foreach ($id in '500765132','688009383','538682537') {
+foreach ($id in '544488854','500388459') {
   $ts = (Get-Api 'wot/tanks/stats' @{ account_id = $id; fields = 'tank_id,all.battles,all.damage_dealt,all.spotted,all.frags,all.dropped_capture_points,all.wins' }).$id
   $at = (Get-Api 'wot/account/tanks' @{ account_id = $id; fields = 'tank_id,statistics' }).$id
   $u = (Get-Api 'wot/account/info' @{ account_id = $id; fields = 'nickname,statistics.all' }).$id
