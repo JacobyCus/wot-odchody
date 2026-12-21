@@ -64,7 +64,7 @@ function Find-Klan($tag) {
     return $null
 }
 
-function Get-ExpHodnoty {
+function Get-ExpHodnoty([switch]$JenXvm) {
     $cache = Join-Path $Slozka 'data\wn8exp.json'
     $stare = -not (Test-Path -LiteralPath $cache) -or ((Get-Date) - (Get-Item -LiteralPath $cache).LastWriteTime).TotalDays -gt 7
     if ($stare) {
@@ -74,8 +74,10 @@ function Get-ExpHodnoty {
     $mapa = @{}
     $json = Read-Json $cache
     if ($json) { foreach ($t in $json.data) { $mapa[[int]$t.IDNum] = $t } }
-    # tabulka z tomato.gg se nehodi (nema obranu a ocekavanou vyhru); verze 3 = prepocet puvodni tabulkou XVM
+    # aktualni hodnoty z data\wn8-doplnek.json (viz wn8tabulka.ps1) maji prednost; verze 3 = jen XVM, 4 = s doplnkem
     $script:Wn8Verze = 3
+    $dop = Read-Json (Join-Path $Slozka 'data\wn8-doplnek.json')
+    if (-not $JenXvm -and $dop -and $dop.data) { foreach ($t in $dop.data) { $mapa[[int]$t.IDNum] = $t }; $script:Wn8Verze = 4 }
     return $mapa
 }
 

@@ -27,10 +27,10 @@ async function patro(browser, t) {
       const m = r.img.match(/contour\/[a-z_-]+?-([A-Za-z0-9_]+)\.png/i);
       if (!m) continue; // radek "Average of Selection"
       const c = r.bunky.filter(x => x !== '');
-      const n = c.length; // ... nazev, damage, frags, spots, defense, winrate
-      const v = c.slice(n - 5).map(cislo);
+      const n = c.length; // ... nazev, damage, frags, spots, assist, hracu, bitev
+      const v = c.slice(n - 6, n - 3).map(cislo);
       if (v.some(Number.isNaN)) continue;
-      vysledek.push({ tag: m[1], nazev: c[n - 6], tier: t, expDamage: v[0], expFrag: v[1], expSpot: v[2], expDef: v[3], expWinRate: v[4] });
+      vysledek.push({ tag: m[1], nazev: c[n - 7], tier: t, expDamage: v[0], expFrag: v[1], expSpot: v[2] });
     }
     return vysledek;
   } finally { await p.close(); }
