@@ -148,7 +148,7 @@ function radek(o) {
   const dole = prvek('span', undefined, 'dole cislo');
   dole.append(prvek('span', (o.bitvy == null ? '?' : o.bitvy.toLocaleString('cs')) + ' bitev'));
   const dni = nehraje(o);
-  if (dni !== null && dni > 14) dole.append(prvek('span', 'nehraje ' + dni + ' dní', 'nehraje'));
+  if (dni !== null && dni >= 1) dole.append(prvek('span', 'nehraje ' + dni + ' ' + (dni === 1 ? 'den' : dni < 5 ? 'dny' : 'dní'), 'nehraje'));
   if (spi(o)) r.classList.add('spi');
   if (o.bojovy) dole.append(prvek('span', 'bojový důstojník', 'stitek-bo'));
   r.append(horni, prvek('span', o.jmeno, 'jmeno'), dole);
