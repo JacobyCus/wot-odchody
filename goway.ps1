@@ -13,7 +13,7 @@ function Update-Goway($dataDir) {
     # kdo odesel z klanu, z prehledu mizi
     foreach ($id in @($ulozene.Keys)) { if (-not $clenove[$id]) { $ulozene.Remove($id) } }
 
-    $stare = @($clenove.Keys | Where-Object { -not $ulozene[$_] -or $ulozene[$_].den -ne $script:Den -or $ulozene[$_].wn8v -ne 6 -or -not $ulozene[$_].PSObject.Properties['ofenzivy'] })
+    $stare = @($clenove.Keys | Where-Object { -not $ulozene[$_] -or $ulozene[$_].den -ne $script:Den -or $ulozene[$_].wn8v -ne 6 -or -not $ulozene[$_].PSObject.Properties['ofenzivy'] -or -not $ulozene[$_].PSObject.Properties['nahodne'] })
     if ($stare.Count) {
         $exp = Get-ExpHodnoty
         $tanky = Get-Tanky
@@ -26,7 +26,7 @@ function Update-Goway($dataDir) {
         }
         foreach ($id in $stare) {
             try {
-                $u = (Get-Api 'wot/account/info' @{ account_id = $id; fields = 'nickname,global_rating,last_battle_time,statistics.all.battles,statistics.all.wins,statistics.all.battle_avg_xp,statistics.stronghold_defense.battles' })."$id"
+                $u = (Get-Api 'wot/account/info' @{ account_id = $id; fields = 'nickname,global_rating,last_battle_time,statistics.all.battles,statistics.all.wins,statistics.all.battle_avg_xp,statistics.clan.battles,statistics.company.battles,statistics.team.battles,statistics.historical.battles,statistics.regular_team.battles,statistics.stronghold_defense.battles,statistics.stronghold_skirmish.battles' })."$id"
                 if (-not $u -or -not $u.statistics.all.battles) { continue }
                 $t = (Get-Api 'wot/tanks/stats' @{ account_id = $id; fields = 'tank_id,all.battles,stronghold_skirmish.battles' })."$id"
                 $g = Get-Garaz $t $tanky
@@ -40,6 +40,7 @@ function Update-Goway($dataDir) {
                     gr = $u.global_rating; wtr = $wtr[$id]; xp = $s.battle_avg_xp; tx = $g.tx; t8 = $g.t8; t6 = $g.t6
                     o279 = $g.o279; o907 = $g.o907; chf = $g.chf
                     klanu = $pocetKlanu; ofenzivy = [int]$u.statistics.stronghold_defense.battles
+                    nahodne = [Math]::Max(0, [int]$s.battles - [int]$u.statistics.clan.battles - [int]$u.statistics.company.battles - [int]$u.statistics.team.battles - [int]$u.statistics.historical.battles - [int]$u.statistics.regular_team.battles); sarvatky = [int]$u.statistics.stronghold_skirmish.battles
                     sx = [int](@($t | Where-Object { $_ -and $tanky[[int]$_.tank_id].tier -eq 10 } | ForEach-Object { [int]$_.stronghold_skirmish.battles }) | Measure-Object -Sum).Sum
                     br = $g.br; dravec = $g.dravec; vict = $g.vict
                 }
@@ -51,6 +52,8 @@ function Update-Goway($dataDir) {
         if ($clenove[$id]) { $ulozene[$id] | Add-Member -NotePropertyName role -NotePropertyValue $clenove[$id].role -Force }
     }
     Save-Text $soubor (ConvertTo-Json -Depth 4 -Compress -InputObject $ulozene)
+    Save-GowaySnimek $ulozene $dataDir
+    Add-Goway30 @($ulozene.Values) $dataDir
     Write-Goway @($ulozene.Values) $info
 }
 
@@ -58,4 +61,50 @@ function Write-Goway($hraci, $info) {
     $data = ConvertTo-Json -Depth 4 -Compress -InputObject @{ aktualizace = (Get-Date -Format 'd. M. yyyy HH:mm'); klan = @{ tag = $info.tag; nazev = $info.name }; hraci = @($hraci) }
     $sablona = Get-Content -LiteralPath (Join-Path $Slozka 'goway-sablona.html') -Raw -Encoding UTF8
     Save-Text (Join-Path $Slozka 'goway.html') $sablona.Replace('/*DATA*/null', $data.Replace('<', '\u003c'))
+}
+
+# nahodne bitvy = vsechny bitvy z uctu bez klanovych, rot, tymovych, historickych a pravidelnych tymovych (ofenzivy a sarvatky jsou v uctu zvlast)
+# denni snimek pocitadel (nahodne bitvy, ofenzivy, sarvatky) pro pozdejsi vypocet za poslednich N dni
+function Save-GowaySnimek($hraci, $dataDir) {
+    $slozka = Join-Path $dataDir 'goway-historie'
+    New-Item -ItemType Directory -Force -Path $slozka | Out-Null
+    $cesta = Join-Path $slozka "$($script:Den).csv"
+    if (Test-Path -LiteralPath $cesta) { return }
+    $radky = @('account_id;nahodne;vse;ofenzivy;sarvatky;sx')
+    foreach ($h in @($hraci.Values | Where-Object { $_.PSObject.Properties['nahodne'] })) {
+        $radky += "$($h.account_id);$($h.nahodne);$($h.bitvy);$($h.ofenzivy);$($h.sarvatky);$($h.sx)"
+    }
+    Save-Text $cesta ($radky -join "`n")
+    # starsi nez pul roku se maze
+    $mez = (Get-Date).AddDays(-180).ToString('yyyy-MM-dd')
+    Get-ChildItem -LiteralPath $slozka -Filter '*.csv' | Where-Object { $_.BaseName -lt $mez } | Remove-Item -Force
+}
+
+# prirustky za poslednich 30 dni: porovnani se nejstarsim snimkem v okne (kdo v nem je); dokud historie nema 30 dni, jde o kratsi obdobi
+function Add-Goway30($hraci, $dataDir) {
+    $slozka = Join-Path $dataDir 'goway-historie'
+    $mez = (Get-Date).AddDays(-30).ToString('yyyy-MM-dd')
+    $snimky = @()
+    foreach ($f in @(Get-ChildItem -LiteralPath $slozka -Filter '*.csv' -ErrorAction SilentlyContinue | Where-Object { $_.BaseName -ge $mez -and $_.BaseName -lt $script:Den } | Sort-Object BaseName)) {
+        $mapa = @{}
+        foreach ($r in @(Import-Csv -LiteralPath $f.FullName -Delimiter ';' -Encoding UTF8)) { $mapa["$($r.account_id)"] = $r }
+        $snimky += [pscustomobject]@{ den = $f.BaseName; mapa = $mapa }
+    }
+    foreach ($h in @($hraci)) {
+        $n30 = $null; $o30 = $null; $d30 = $null
+        if ($h.PSObject.Properties['nahodne']) {
+            foreach ($s in $snimky) {
+                $r = $s.mapa["$($h.account_id)"]
+                if ($r) {
+                    $n30 = [int]$h.nahodne - [int]$r.nahodne
+                    $o30 = [int]$h.ofenzivy - [int]$r.ofenzivy
+                    $d30 = ([datetime]$script:Den - [datetime]$s.den).Days
+                    break
+                }
+            }
+        }
+        $h | Add-Member -NotePropertyName n30 -NotePropertyValue $n30 -Force
+        $h | Add-Member -NotePropertyName o30 -NotePropertyValue $o30 -Force
+        $h | Add-Member -NotePropertyName d30 -NotePropertyValue $d30 -Force
+    }
 }
