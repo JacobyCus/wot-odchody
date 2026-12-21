@@ -2,8 +2,8 @@ name: Klany podle jazyka
 
 on:
   schedule:
-    # UTC = 22:10 cesky cas v zime; pruchod trva nekolik hodin
-    - cron: '10 21 * * *'
+    # UTC = 22:10 cesky cas v zime, jednou tydne (v nedeli); pruchod trva nekolik hodin
+    - cron: '10 21 * * 0'
   workflow_dispatch:
 
 permissions:
