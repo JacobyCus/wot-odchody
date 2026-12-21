@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Volní hráči</title>
 <link rel="stylesheet" href="styl.css">
+<style>
+  .strankovani { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 14px 0 4px; color: var(--tlumeny); font-size: 14px; }
+  .strankovani button { font: inherit; font-weight: 600; color: var(--text); background: var(--pozadi); border: 1px solid var(--cara); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  .strankovani button:disabled { opacity: .4; cursor: default; }
+</style>
 </head>
 <body>
 <div class="pruh">
@@ -27,6 +32,7 @@
   <span id="info" class="stav"></span>
 </div>
 <div class="tabulka"><table><thead><tr id="hlava"></tr></thead><tbody id="telo"></tbody></table></div>
+<div class="strankovani" id="strankovani"><button id="zpet" type="button">‹ Předchozí</button><span id="strana"></span><button id="dal" type="button">Další ›</button></div>
 <p class="pozn">Klanů je počet různých CZ/SK klanů, ve kterých hráč dosud byl. TX, T8 a T6 jsou počty odehraných tanků daného tieru. Kliknutím na záhlaví sloupce se řadí.</p>
 </div>
 <script>
@@ -36,7 +42,8 @@ const barvy = [[2900, '#c9a3e8'], [2450, '#b98bd6'], [2000, '#6fb0e8'], [1600, '
                [1200, '#8fc25a'], [900, '#c5dc55'], [650, '#f0b33c'], [450, '#f0813c'], [0, '#f06a60']];
 const sloupce = [['jmeno', 'Nick'], ['bitvy', 'Bitvy'], ['winrate', 'WR %'], ['wn8', 'WN8'], ['gr', 'GR'], ['wtr', 'WTR'], ['klanu', 'Klanů'], ['posledni', 'Dní od bitvy'], ['tx', 'TX'], ['t8', 'T8'],
   ['t6', 'T6'], ['ofenzivy', 'Ofenzívy'], ['sx', 'Šarvátky X'], ['xp', 'Avg XP'], ['o279', '279'], ['o907', '907'], ['chf', 'CHF'], ['br', 'BR'], ['dravec', 'Drav'], ['vict', 'Vic']];
-let razeni = 'wn8', smer = -1;
+let razeni = 'wn8', smer = -1, strana = 0;
+const NA_STRANU = 50;
 
 function dniOdBitvy(h) { return h.posledni ? Math.max(0, Math.round((Date.now() - new Date(h.posledni)) / 864e5)) : null; }
 
@@ -66,7 +73,8 @@ function bunka(h, klic) {
   return td;
 }
 
-function vykresli() {
+function vykresli(zustatNaStrane) {
+  if (zustatNaStrane !== 'zustat') strana = 0;
   const q = $('nick').value.toLowerCase();
   const od = $('od').value === '' ? null : Number($('od').value);
   const po = $('do').value === '' ? null : Number($('do').value);
@@ -75,11 +83,17 @@ function vykresli() {
       && ($('kl').value === '' || (h.klanu ?? 0) >= Number($('kl').value))
       && ['o279', 'o907', 'chf', 'br', 'dravec', 'vict'].every(k => !$(k).checked || h[k]))
     .sort((a, b) => smer * (razeni === 'jmeno' ? a.jmeno.localeCompare(b.jmeno) : razeni === 'posledni' ? (dniOdBitvy(a) ?? 1e9) - (dniOdBitvy(b) ?? 1e9) : (a[razeni] ?? -1) - (b[razeni] ?? -1)));
-  $('telo').replaceChildren(...vyber.map(h => {
+  const stran = Math.max(1, Math.ceil(vyber.length / NA_STRANU));
+  if (strana >= stran) strana = stran - 1;
+  $('telo').replaceChildren(...vyber.slice(strana * NA_STRANU, (strana + 1) * NA_STRANU).map(h => {
     const tr = document.createElement('tr');
     tr.append(...sloupce.map(s => bunka(h, s[0])));
     return tr;
   }));
+  $('strana').textContent = 'Strana ' + (strana + 1) + ' z ' + stran;
+  $('zpet').disabled = strana === 0;
+  $('dal').disabled = strana >= stran - 1;
+  $('strankovani').hidden = vyber.length <= NA_STRANU;
   $('info').textContent = 'Hráčů: ' + vyber.length + ' · aktualizováno ' + data.aktualizace;
 }
 
@@ -89,6 +103,8 @@ $('hlava').append(...sloupce.map(([klic, popis]) => {
   th.onclick = () => { smer = razeni === klic ? -smer : -1; razeni = klic; vykresli(); };
   return th;
 }));
+$('zpet').onclick = () => { strana--; vykresli('zustat'); window.scrollTo(0, 0); };
+$('dal').onclick = () => { strana++; vykresli('zustat'); window.scrollTo(0, 0); };
 for (const id of ['nick', 'od', 'do', 'kl', 'o279', 'o907', 'chf', 'br', 'dravec', 'vict']) $(id).addEventListener('input', vykresli);
 vykresli();
 </script>
