@@ -75,7 +75,8 @@ function Update-Volni($hraci, $dataDir) {
         }
     }
     Save-Text $soubor (ConvertTo-Json -Depth 4 -Compress -InputObject $volni)
-    Write-Nabor @($volni.Values) (Join-Path $dataDir 'bitvy')
+    # na strance jen hraci s aspon 500 bitvami (data se sbiraji dal pro vsechny)
+    Write-Nabor @($volni.Values | Where-Object { $_.bitvy -ge 500 }) (Join-Path $dataDir 'bitvy')
 }
 
 function Write-Nabor($hraci, $slozkaBitev) {
