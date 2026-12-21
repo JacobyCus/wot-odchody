@@ -108,6 +108,19 @@ function Get-Wn8Hrac($id, $exp) {
     return [int][Math]::Round($wn8)
 }
 
+# datum posledni bitvy u vsech odchodu (po 100 hracich najednou)
+function Update-Posledni($odchody) {
+    $zaznamy = @($odchody | Where-Object { $_ -and $_.account_id })
+    $ids = @($zaznamy | ForEach-Object { "$($_.account_id)" } | Sort-Object -Unique)
+    $cas = @{}
+    for ($i = 0; $i -lt $ids.Count; $i += 100) {
+        $davka = $ids[$i..([Math]::Min($i + 99, $ids.Count - 1))] -join ','
+        $data = Get-Api 'wot/account/info' @{ account_id = $davka; fields = 'last_battle_time' }
+        foreach ($p in $data.PSObject.Properties) { if ($p.Value -and $p.Value.last_battle_time) { $cas[$p.Name] = [DateTimeOffset]::FromUnixTimeSeconds([long]$p.Value.last_battle_time).ToString('yyyy-MM-dd') } }
+    }
+    foreach ($o in $zaznamy) { $d = $cas["$($o.account_id)"]; if ($d) { $o | Add-Member -NotePropertyName posledni -NotePropertyValue $d -Force } }
+}
+
 # porovna ulozeny seznam clenu s aktualnim
 function Compare-Clenove($stare, $nove) {
     $ted = @{}
@@ -316,6 +329,7 @@ function Invoke-Aktualizace {
         if (-not (Test-Path -LiteralPath (Join-Path $slozkaBitev "$($script:Den).csv"))) { Save-Bitvy $ids $slozkaBitev }
     } catch { Write-Warning "Počty bitev se nepodařilo uložit: $($_.Exception.Message)" }
     try { Add-Detail $odchody } catch { Write-Warning "Detaily hráčů se nepodařilo načíst: $($_.Exception.Message)" }
+    try { Update-Posledni $odchody } catch { Write-Warning "Datum poslední bitvy se nepodařilo načíst: $($_.Exception.Message)" }
     Add-Aktivita $odchody $slozkaBitev
     try { Update-Volni $hraci $dataDir } catch { Write-Warning "Volné hráče se nepodařilo zpracovat: $($_.Exception.Message)" }
 

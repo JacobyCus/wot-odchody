@@ -138,3 +138,6 @@ table.text td:first-child { position: static; }
   table.text { white-space: normal; }
 }
 @media (prefers-reduced-motion: no-preference) { .dlazdice { transition: background .12s, border-color .12s; } }
+.dlazdice .nehraje { font-size: 11px; color: var(--tlumeny); }
+.dlazdice.spi { opacity: .5; }
+.dlazdice.spi:hover { opacity: 1; }

@@ -101,7 +101,7 @@ function detail(o) {
   const cislo = x => x == null ? null : x.toLocaleString('cs');
   const casti = [hlava, prvek('h3', 'Statistiky'),
     mrizka([['bitvy', cislo(o.bitvy)], ['winrate', o.winrate == null ? null : cislo(o.winrate) + ' %'],
-            ['poškození', cislo(o.damage)], ['zničené', cislo(o.kills)], ['spotnuté', cislo(o.spotted)], ['obrana', cislo(o.defend)]]),
+            ['poslední bitva', o.posledni ? o.posledni.split('-').reverse().join('. ') : null], ['poškození', cislo(o.damage)], ['zničené', cislo(o.kills)], ['spotnuté', cislo(o.spotted)], ['obrana', cislo(o.defend)]]),
     prvek('h3', 'Odehrané bitvy'),
     mrizka([['7 dní', cislo(o.d7)], ['30 dní', cislo(o.d30)], ['60 dní', cislo(o.d60)]])];
   if (o.od_data && [o.d7, o.d30, o.d60].some(x => x == null)) {
@@ -127,6 +127,13 @@ function popisDne(datum) {
   return dny[d.getDay()] + ' · ' + text;
 }
 
+// kolik dni hrac nehral (podle data posledni bitvy)
+function nehraje(o) {
+  if (!o.posledni) return null;
+  return Math.max(0, Math.round((new Date(data.dnes) - new Date(o.posledni)) / 864e5));
+}
+const spi = o => (nehraje(o) ?? 0) > 60;
+
 function radek(o) {
   const r = prvek('button', undefined, 'dlazdice');
   r.type = 'button';
@@ -140,6 +147,9 @@ function radek(o) {
   horni.append(klanBlok, velke);
   const dole = prvek('span', undefined, 'dole cislo');
   dole.append(prvek('span', (o.bitvy == null ? '?' : o.bitvy.toLocaleString('cs')) + ' bitev'));
+  const dni = nehraje(o);
+  if (dni !== null && dni > 14) dole.append(prvek('span', 'nehraje ' + dni + ' dní', 'nehraje'));
+  if (spi(o)) r.classList.add('spi');
   if (o.bojovy) dole.append(prvek('span', 'bojový důstojník', 'stitek-bo'));
   r.append(horni, prvek('span', o.jmeno, 'jmeno'), dole);
   return r;
@@ -163,7 +173,7 @@ function vykresli() {
     bitvy: (a, b) => (b.bitvy ?? -1) - (a.bitvy ?? -1),
     jmeno: (a, b) => a.jmeno.localeCompare(b.jmeno)
   }[razeni];
-  vyber.sort((a, b) => b.datum.localeCompare(a.datum) || porovnej(a, b));
+  vyber.sort((a, b) => b.datum.localeCompare(a.datum) || (spi(a) - spi(b)) || porovnej(a, b));
 
   const casti = [];
   let posledni = null, pocet = null;
