@@ -66,7 +66,7 @@ function Update-Volni($hraci, $dataDir) {
                 $s = $u.statistics.all
                 $volni[$id] = [pscustomobject]@{
                     den = $script:Den; account_id = [long]$id; jmeno = $u.nickname; bitvy = $s.battles
-                    winrate = [Math]::Round(100.0 * $s.wins / $s.battles, 2); wn8 = (Get-Wn8 $t $exp)
+                    winrate = [Math]::Round(100.0 * $s.wins / $s.battles, 2); wn8 = (Get-Wn8Hrac $id $exp)
                     gr = $u.global_rating; wtr = $wtr[$id]; xp = $s.battle_avg_xp; tx = $g.tx; t8 = $g.t8; t6 = $g.t6
                     o279 = $g.o279; o907 = $g.o907; chf = $g.chf
                     klanu = $pocetKlanu; br = $g.br; dravec = $g.dravec; vict = $g.vict

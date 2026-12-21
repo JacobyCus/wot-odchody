@@ -74,31 +74,36 @@ function Get-ExpHodnoty {
     $mapa = @{}
     $json = Read-Json $cache
     if ($json) { foreach ($t in $json.data) { $mapa[[int]$t.IDNum] = $t } }
-    # verze vypoctu: 5 = aktualni tabulka XVM (wg); starsi zaznamy se jednou prepocitaji
-    $script:Wn8Verze = 5
+    # verze vypoctu: 6 = aktualni tabulka XVM (wg) + soucty z uctu; starsi zaznamy se jednou prepocitaji
+    $script:Wn8Verze = 6
     return $mapa
 }
 
-function Get-Wn8($tanky, $exp) {
-    $dmg = 0.0; $spot = 0.0; $frag = 0.0; $def = 0.0; $win = 0.0
-    $eDmg = 0.0; $eSpot = 0.0; $eFrag = 0.0; $eDef = 0.0; $eWin = 0.0
+# WN8 podle postupu autoru (FAQ): skutecne soucty z celeho uctu (account/info), ocekavane hodnoty
+# z poctu bitev na jednotlivych tancich (account/tanks). Statistiky tanku z tanks/stats nepouzivame,
+# protoze v nich jsou i jine rezimy (napr. Onslaught) a vysledek pak u nekterych hracu ujede.
+function Get-Wn8Hrac($id, $exp) {
+    $id = "$id"
+    $tanky = (Get-Api 'wot/account/tanks' @{ account_id = $id; fields = 'tank_id,statistics.battles' }).$id
+    $s = (Get-Api 'wot/account/info' @{ account_id = $id; fields = 'statistics.all.battles,statistics.all.damage_dealt,statistics.all.spotted,statistics.all.frags,statistics.all.dropped_capture_points,statistics.all.wins' }).$id.statistics.all
+    if (-not $s -or -not $s.battles) { return $null }
+    $eDmg = 0.0; $eSpot = 0.0; $eFrag = 0.0; $eDef = 0.0; $eWin = 0.0; $bezTabulky = 0
     foreach ($t in @($tanky)) {
         if (-not $t) { continue }
+        $b = [double]$t.statistics.battles
         $e = $exp[[int]$t.tank_id]
-        $s = $t.all
-        if (-not $e -or -not $s.battles) { continue }
-        $b = $s.battles
-        $dmg += $s.damage_dealt; $spot += $s.spotted; $frag += $s.frags
-        $def += $s.dropped_capture_points; $win += $s.wins
+        if (-not $e) { $bezTabulky += $b; continue }
         $eDmg += $e.expDamage * $b; $eSpot += $e.expSpot * $b; $eFrag += $e.expFrag * $b
         $eDef += $e.expDef * $b; $eWin += $e.expWinRate / 100.0 * $b
     }
-    if ($eDmg -le 0) { return $null }
-    $rD = [Math]::Max(0.0, ($dmg / $eDmg - 0.22) / 0.78)
-    $rW = [Math]::Max(0.0, ($win / $eWin - 0.71) / 0.29)
-    $rF = [Math]::Max(0.0, [Math]::Min($rD + 0.2, ($frag / $eFrag - 0.12) / 0.88))
-    $rS = [Math]::Max(0.0, [Math]::Min($rD + 0.1, ($spot / $eSpot - 0.38) / 0.62))
-    $rO = [Math]::Max(0.0, [Math]::Min($rD + 0.1, ($def / $eDef - 0.10) / 0.90))
+    if ($eDmg -le 0 -or $bezTabulky -ge $s.battles) { return $null }
+    # bitvy na tancich bez ocekavanych hodnot se z uctu odectou pomerne
+    $q = ($s.battles - $bezTabulky) / [double]$s.battles
+    $rD = [Math]::Max(0.0, ($s.damage_dealt * $q / $eDmg - 0.22) / 0.78)
+    $rW = [Math]::Max(0.0, ($s.wins * $q / $eWin - 0.71) / 0.29)
+    $rF = [Math]::Max(0.0, [Math]::Min($rD + 0.2, ($s.frags * $q / $eFrag - 0.12) / 0.88))
+    $rS = [Math]::Max(0.0, [Math]::Min($rD + 0.1, ($s.spotted * $q / $eSpot - 0.38) / 0.62))
+    $rO = [Math]::Max(0.0, [Math]::Min($rD + 0.1, ($s.dropped_capture_points * $q / $eDef - 0.10) / 0.90))
     $wn8 = 980 * $rD + 210 * $rD * $rF + 155 * $rF * $rS + 75 * $rO * $rF + 145 * [Math]::Min(1.8, $rW)
     return [int][Math]::Round($wn8)
 }
@@ -260,8 +265,7 @@ function Invoke-Aktualizace {
             try {
                 $ucet = (Get-Api 'wot/account/info' @{ account_id = "$($o.account_id)"; fields = 'statistics.all.battles' })."$($o.account_id)"
                 if ($ucet) { $bitvy = $ucet.statistics.all.battles }
-                $tanky = (Get-Api 'wot/tanks/stats' @{ account_id = "$($o.account_id)"; fields = 'tank_id,all.battles,all.damage_dealt,all.spotted,all.frags,all.dropped_capture_points,all.wins' })."$($o.account_id)"
-                $wn8 = Get-Wn8 $tanky $exp
+                $wn8 = Get-Wn8Hrac $o.account_id $exp
             } catch { Write-Warning "Statistiky hráče $($o.jmeno) se nepodařilo načíst: $($_.Exception.Message)" }
             $odchody += [pscustomobject]@{
                 datum = $script:Den; account_id = $o.account_id; jmeno = $o.jmeno
@@ -276,8 +280,7 @@ function Invoke-Aktualizace {
         $exp = Get-ExpHodnoty
         foreach ($o in $opravit) {
             try {
-                $tanky = (Get-Api 'wot/tanks/stats' @{ account_id = "$($o.account_id)"; fields = 'tank_id,all.battles,all.damage_dealt,all.spotted,all.frags,all.dropped_capture_points,all.wins' })."$($o.account_id)"
-                $o | Add-Member -NotePropertyName wn8 -NotePropertyValue (Get-Wn8 $tanky $exp) -Force
+                $o | Add-Member -NotePropertyName wn8 -NotePropertyValue (Get-Wn8Hrac $o.account_id $exp) -Force
                 $o | Add-Member -NotePropertyName wn8ok -NotePropertyValue $true -Force
                 $o | Add-Member -NotePropertyName wn8v -NotePropertyValue $script:Wn8Verze -Force
             } catch { Write-Warning "WN8 hráče $($o.jmeno) se nepodařilo přepočítat: $($_.Exception.Message)" }
