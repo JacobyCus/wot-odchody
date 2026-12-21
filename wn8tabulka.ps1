@@ -74,11 +74,14 @@ Save-Text (Join-Path $dataDir 'wn8-doplnek-navrh.json') $json
 # kontrola na hrstce hracu z odchodu: WN8 se starou a s novou tabulkou
 $nova = @{}; foreach ($k in $xvm.Keys) { $nova[$k] = $xvm[$k] }
 foreach ($d in $data) { $nova[[int]$d.IDNum] = $d }
+# varianta bez prepoctu na meritko XVM (hodnoty primo z tomato.gg)
+$primo = @{}; foreach ($k in $nova.Keys) { $primo[$k] = $nova[$k] }
+foreach ($c in $chybi) { $p = $nova[[int]$c.id]; if ($p) { $primo[[int]$c.id] = [pscustomobject]@{ expDamage = [double]$c.t.expDamage; expFrag = [double]$c.t.expFrag; expSpot = [double]$c.t.expSpot; expDef = $p.expDef; expWinRate = $p.expWinRate } } }
 $vsechny = Read-Json (Join-Path $dataDir 'odchody.json')
 $vzorek = @($vsechny | ForEach-Object { $_ } | Where-Object { $_ -and $_.account_id } | Sort-Object { if ($_.jmeno -eq 'JouWie') { 0 } else { 1 } } | Select-Object -First 15)
 foreach ($o in $vzorek) {
     try { $tanky = (Get-Api 'wot/tanks/stats' @{ account_id = "$($o.account_id)"; fields = 'tank_id,all.battles,all.damage_dealt,all.spotted,all.frags,all.dropped_capture_points,all.wins' })."$($o.account_id)"
-    Write-Host ("KONTROLA {0}: XVM {1} -> nova {2}" -f $o.jmeno, (Get-Wn8 $tanky $xvm), (Get-Wn8 $tanky $nova)) }
+    Write-Host ("KONTROLA {0}: XVM {1} -> nova {2} / bez prepoctu {3}" -f $o.jmeno, (Get-Wn8 $tanky $xvm), (Get-Wn8 $tanky $nova), (Get-Wn8 $tanky $primo)) }
     catch { Write-Warning "Kontrola $($o.jmeno): $($_.Exception.Message)" }
     Start-Sleep -Milliseconds 300
 }
