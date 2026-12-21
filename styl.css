@@ -55,7 +55,7 @@ input[type=checkbox] { width: 17px; height: 17px; min-height: 0; accent-color: v
 .dlazdice .velke { text-align: right; line-height: 1; flex: none; }
 .dlazdice .velke b { display: block; font: 800 30px var(--cisla); color: var(--b); text-shadow: 0 0 18px color-mix(in srgb, var(--b) 40%, transparent); letter-spacing: -.03em; }
 .dlazdice .velke span { font-size: 10px; font-weight: 800; letter-spacing: .12em; color: var(--tlumeny); }
-.dlazdice .jmeno { font-weight: 800; font-size: 16px; overflow-wrap: anywhere; line-height: 1.2; }
+.dlazdice .jmeno { text-align: center; font-weight: 800; font-size: 19px; color: #fff; letter-spacing: .01em; text-shadow: 0 1px 2px rgba(0,0,0,.45); overflow-wrap: anywhere; line-height: 1.2; }
 .dlazdice .dole { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--tlumeny); }
 .dlazdice .dole { flex-wrap: wrap; row-gap: 4px; }
 .dlazdice .dole span { white-space: nowrap; }
@@ -119,7 +119,7 @@ table.text td:first-child { position: static; }
   .dlazdice:hover { transform: none; background: var(--plocha2); }
   .dlazdice .horni, .dlazdice .klan-blok { display: contents; }
   .dlazdice img, .znak-prazdny { grid-column: 1; grid-row: 1 / 3; width: 34px; height: 34px; }
-  .dlazdice .jmeno { grid-column: 2; grid-row: 1; font-size: 16px; }
+  .dlazdice .jmeno { grid-column: 2; grid-row: 1; font-size: 17px; text-shadow: none; text-align: left; }
   .dlazdice .tag { grid-column: 2; grid-row: 2; font-size: 13px; }
   .dlazdice .dole { grid-column: 2; grid-row: 3; margin: 0; justify-content: flex-start; }
   .dlazdice .dole { gap: 10px; font-size: 12px; flex-wrap: wrap; }
