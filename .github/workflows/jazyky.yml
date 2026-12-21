@@ -83,7 +83,7 @@ jobs:
         shell: bash
         working-directory: data
         run: |
-          rm -f wn8exp.json *.tmp
+          rm -f wn8exp.json wn8exp-wg.json wn8-tomato.json wn8-doplnek-navrh.json *.tmp
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan nova

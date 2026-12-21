@@ -6,7 +6,7 @@
 $ErrorActionPreference = 'Stop'
 $Slozka = $PSScriptRoot
 $ApiUrl = 'https://api.worldoftanks.eu'
-$Wn8Url = 'https://static.modxvm.com/wn8-data-exp/json/wn8exp.json'
+$Wn8Url = 'https://static.modxvm.com/wn8-data-exp/json/wg/wn8exp.json'   # prubezne aktualizovana tabulka XVM
 
 . (Join-Path $PSScriptRoot 'detail.ps1')
 . (Join-Path $PSScriptRoot 'volni.ps1')
@@ -64,8 +64,8 @@ function Find-Klan($tag) {
     return $null
 }
 
-function Get-ExpHodnoty([switch]$JenXvm) {
-    $cache = Join-Path $Slozka 'data\wn8exp.json'
+function Get-ExpHodnoty {
+    $cache = Join-Path $Slozka 'data\wn8exp-wg.json'
     $stare = -not (Test-Path -LiteralPath $cache) -or ((Get-Date) - (Get-Item -LiteralPath $cache).LastWriteTime).TotalDays -gt 7
     if ($stare) {
         try { Invoke-WebRequest -Uri $Wn8Url -OutFile $cache -UseBasicParsing -TimeoutSec 30 }
@@ -74,10 +74,8 @@ function Get-ExpHodnoty([switch]$JenXvm) {
     $mapa = @{}
     $json = Read-Json $cache
     if ($json) { foreach ($t in $json.data) { $mapa[[int]$t.IDNum] = $t } }
-    # aktualni hodnoty z data\wn8-doplnek.json (viz wn8tabulka.ps1) maji prednost; verze 3 = jen XVM, 4 = s doplnkem
-    $script:Wn8Verze = 3
-    $dop = Read-Json (Join-Path $Slozka 'data\wn8-doplnek.json')
-    if (-not $JenXvm -and $dop -and $dop.data) { foreach ($t in $dop.data) { $mapa[[int]$t.IDNum] = $t }; $script:Wn8Verze = 4 }
+    # verze vypoctu: 5 = aktualni tabulka XVM (wg); starsi zaznamy se jednou prepocitaji
+    $script:Wn8Verze = 5
     return $mapa
 }
 
