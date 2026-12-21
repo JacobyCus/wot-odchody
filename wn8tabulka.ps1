@@ -21,5 +21,5 @@ Write-Host "Tanků z tomato.gg: $($syrova.Count), přiřazeno k ID: $($data.Coun
 if ($data.Count -lt 500) { throw 'Přiřazeno příliš málo tanků, tabulku neukládám.' }
 $dataDir = Join-Path $Slozka 'data'
 New-Item -ItemType Directory -Force $dataDir | Out-Null
-$json = ConvertTo-Json -Depth 4 -Compress -InputObject @{ header = @{ zdroj = 'tomato.gg'; datum = (Get-Date -Format 'yyyy-MM-dd') }; data = @($data) }
+$json = ConvertTo-Json -Depth 4 -Compress -InputObject @{ header = @{ zdroj = 'tomato.gg'; datum = (Get-Date -Format 'yyyy-MM-dd') }; data = $data.ToArray() }
 Save-Text (Join-Path $dataDir 'wn8-tomato.json') $json
