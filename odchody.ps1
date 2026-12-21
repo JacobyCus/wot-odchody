@@ -183,8 +183,11 @@ function Invoke-Aktualizace {
     $ulozene = Read-Json $odchodySoubor
     if ($ulozene) { $odchody = @($ulozene) }
 
-    # klany, ktere ma fpcstat.cz v odchodech a my ne; chyba tady nesmi zastavit aktualizaci
-    try { Add-KlanyZFpc $dataDir } catch { Write-Warning "Klany z fpcstat.cz se nepodařilo doplnit: $($_.Exception.Message)" }
+    # klany, ktere ma fpcstat.cz v odchodech a my ne; jejich seznam se o pulnoci maze, proto jen vecer (od 22:00) a pri rucnim spusteni
+    # chyba tady nesmi zastavit aktualizaci
+    if ((Get-Date).Hour -ge 22 -or $env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+        try { Add-KlanyZFpc $dataDir } catch { Write-Warning "Klany z fpcstat.cz se nepodařilo doplnit: $($_.Exception.Message)" }
+    }
 
     # id klanu: z minula, ze seznamu CZ/SK klanu, nebo vyhledanim zkratky
     $idKlanu = [ordered]@{}
