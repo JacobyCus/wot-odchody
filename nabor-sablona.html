@@ -21,9 +21,9 @@
   <label class="zaskrt"><input type="checkbox" id="o279"> 279(e)</label>
   <label class="zaskrt"><input type="checkbox" id="o907"> 907</label>
   <label class="zaskrt"><input type="checkbox" id="chf"> Chieftain</label>
-  <label class="zaskrt"><input type="checkbox" id="br"> BR</label>
+  <label class="zaskrt"><input type="checkbox" id="br"> Black Rock</label>
   <label class="zaskrt"><input type="checkbox" id="dravec"> Dravec</label>
-  <label class="zaskrt"><input type="checkbox" id="vict"> Victor</label>
+  <label class="zaskrt"><input type="checkbox" id="vict"> Victorious</label>
   <span id="info" class="stav"></span>
 </div>
 <div class="tabulka"><table><thead><tr id="hlava"></tr></thead><tbody id="telo"></tbody></table></div>
@@ -35,7 +35,7 @@ const $ = id => document.getElementById(id);
 const barvy = [[2900, '#c9a3e8'], [2450, '#b98bd6'], [2000, '#6fb0e8'], [1600, '#7ec8e3'],
                [1200, '#8fc25a'], [900, '#c5dc55'], [650, '#f0b33c'], [450, '#f0813c'], [0, '#f06a60']];
 const sloupce = [['jmeno', 'Nick'], ['bitvy', 'Bitvy'], ['winrate', 'WR %'], ['wn8', 'WN8'], ['gr', 'GR'], ['wtr', 'WTR'], ['klanu', 'Klanů'], ['posledni', 'Dní od bitvy'], ['tx', 'TX'], ['t8', 'T8'],
-  ['t6', 'T6'], ['ofenzivy', 'Ofenzívy'], ['sx', 'Šarvátky X'], ['xp', 'Avg XP'], ['o279', '279'], ['o907', '907'], ['chf', 'CHF'], ['br', 'BR'], ['dravec', 'Dravec'], ['vict', 'Victor']];
+  ['t6', 'T6'], ['ofenzivy', 'Ofenzívy'], ['sx', 'Šarvátky X'], ['xp', 'Avg XP'], ['o279', '279'], ['o907', '907'], ['chf', 'CHF'], ['br', 'BR'], ['dravec', 'Drav'], ['vict', 'Vic']];
 let razeni = 'wn8', smer = -1;
 
 function dniOdBitvy(h) { return h.posledni ? Math.max(0, Math.round((Date.now() - new Date(h.posledni)) / 864e5)) : null; }
