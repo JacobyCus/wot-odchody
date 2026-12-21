@@ -74,10 +74,8 @@ function Get-ExpHodnoty {
     $mapa = @{}
     $json = Read-Json $cache
     if ($json) { foreach ($t in $json.data) { $mapa[[int]$t.IDNum] = $t } }
-    # aktualni tabulka z tomato.gg (data\wn8-tomato.json, tyden stara nejvyse) ma prednost; XVM zustava jen pro tanky, ktere v ni chybi
-    $script:Wn8Verze = 1
-    $tom = Read-Json (Join-Path $Slozka 'data\wn8-tomato.json')
-    if ($tom -and $tom.data) { foreach ($t in $tom.data) { $mapa[[int]$t.IDNum] = $t }; $script:Wn8Verze = 2 }
+    # tabulka z tomato.gg se nehodi (nema obranu a ocekavanou vyhru); verze 3 = prepocet puvodni tabulkou XVM
+    $script:Wn8Verze = 3
     return $mapa
 }
 
