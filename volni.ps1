@@ -42,7 +42,7 @@ function Update-Volni($hraci, $dataDir) {
     foreach ($id in $ids) { $bezKlanu[$id] = $true }
     foreach ($id in @($volni.Keys)) { if (-not $bezKlanu[$id]) { $volni.Remove($id) } }
 
-    $stare = @($ids | Where-Object { -not $volni[$_] -or $volni[$_].den -ne $script:Den -or -not $volni[$_].PSObject.Properties['klanu'] })
+    $stare = @($ids | Where-Object { -not $volni[$_] -or $volni[$_].den -ne $script:Den -or -not $volni[$_].PSObject.Properties['klanu'] -or $volni[$_].wn8v -ne 6 })
     if ($stare.Count) {
         $exp = Get-ExpHodnoty
         $tanky = Get-Tanky
@@ -66,7 +66,7 @@ function Update-Volni($hraci, $dataDir) {
                 $s = $u.statistics.all
                 $volni[$id] = [pscustomobject]@{
                     den = $script:Den; account_id = [long]$id; jmeno = $u.nickname; bitvy = $s.battles
-                    winrate = [Math]::Round(100.0 * $s.wins / $s.battles, 2); wn8 = (Get-Wn8Hrac $id $exp)
+                    winrate = [Math]::Round(100.0 * $s.wins / $s.battles, 2); wn8 = (Get-Wn8Hrac $id $exp); wn8v = 6
                     gr = $u.global_rating; wtr = $wtr[$id]; xp = $s.battle_avg_xp; tx = $g.tx; t8 = $g.t8; t6 = $g.t6
                     o279 = $g.o279; o907 = $g.o907; chf = $g.chf
                     klanu = $pocetKlanu; br = $g.br; dravec = $g.dravec; vict = $g.vict
