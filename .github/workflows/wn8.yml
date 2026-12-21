@@ -1,10 +1,10 @@
-name: Tabulka WN8
+name: Kontrola WN8
 
 on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   tabulka:
@@ -19,29 +19,10 @@ jobs:
         with:
           ref: data
           path: data
-      - name: Precist tabulku z tomato.gg
-        shell: bash
-        timeout-minutes: 15
-        run: |
-          npm init -y > /dev/null
-          npm install playwright > /dev/null
-          npx playwright install chromium > /dev/null
-          node wn8-tomato.js wn8-tomato-raw.json
-      - name: Pridat ID tanku
+      - name: Kontrola na vzorku hracu
         shell: powershell
         env:
           WOT_KLIC: ${{ secrets.WOT_KLIC }}
         run: |
           Set-Content nastaveni.txt "klic=$env:WOT_KLIC`nklany=czsk" -Encoding UTF8
-          .\wn8tabulka.ps1
-      - name: Ulozit data
-        shell: bash
-        working-directory: data
-        run: |
-          rm -f wn8exp.json wn8-tomato.json *.tmp
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan nova
-          git add -A
-          git commit -qm "Data $(date +%F)"
-          git push -qf origin nova:data
+          .\wn8kontrola.ps1
