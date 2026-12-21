@@ -1,0 +1,15 @@
+name: Test ofenziv (docasny)
+on: workflow_dispatch
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - name: Test
+        shell: powershell
+        env:
+          WOT_KLIC: ${{ secrets.WOT_KLIC }}
+        run: |
+          $ids = '544488854,502779254,500977720,521536373'
+          $r = Invoke-RestMethod -Method Post -Uri 'https://api.worldoftanks.eu/wot/account/info/' -Body @{ application_id = $env:WOT_KLIC; account_id = $ids; extra = 'statistics.globalmap_absolute'; fields = 'nickname,statistics.all.battles,statistics.stronghold_defense.battles,statistics.stronghold_skirmish.battles,statistics.globalmap_absolute.battles' }
+          $r.status
+          foreach ($p in $r.data.PSObject.Properties) { $s = $p.Value.statistics; "$($p.Value.nickname): vse=$($s.all.battles) ofenzivy=$($s.stronghold_defense.battles) sarvatky=$($s.stronghold_skirmish.battles) gmX=$($s.globalmap_absolute.battles)" }
