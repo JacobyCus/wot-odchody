@@ -23,6 +23,8 @@
   <label>Nick <input id="nick" type="search" placeholder="hledat"></label>
   <label>WN8 <span class="dvojice"><input id="od" type="number" placeholder="od"><input id="do" type="number" placeholder="do"></span></label>
   <label>Klanů <input id="kl" type="number" min="0" placeholder="min."></label>
+  <label>Ofenzívy <input id="of" type="number" min="0" placeholder="min."></label>
+  <label>Šarvátky X <input id="sx" type="number" min="0" placeholder="min."></label>
   <label class="zaskrt"><input type="checkbox" id="o279"> 279(e)</label>
   <label class="zaskrt"><input type="checkbox" id="o907"> 907</label>
   <label class="zaskrt"><input type="checkbox" id="chf"> Chieftain</label>
@@ -81,6 +83,8 @@ function vykresli(zustatNaStrane) {
   const vyber = data.hraci.filter(h => h.jmeno.toLowerCase().includes(q)
       && (od === null || (h.wn8 !== null && h.wn8 >= od)) && (po === null || (h.wn8 !== null && h.wn8 <= po))
       && ($('kl').value === '' || (h.klanu ?? 0) >= Number($('kl').value))
+      && ($('of').value === '' || (h.ofenzivy ?? 0) >= Number($('of').value))
+      && ($('sx').value === '' || (h.sx ?? 0) >= Number($('sx').value))
       && ['o279', 'o907', 'chf', 'br', 'dravec', 'vict'].every(k => !$(k).checked || h[k]))
     .sort((a, b) => smer * (razeni === 'jmeno' ? a.jmeno.localeCompare(b.jmeno) : razeni === 'posledni' ? (dniOdBitvy(a) ?? 1e9) - (dniOdBitvy(b) ?? 1e9) : (a[razeni] ?? -1) - (b[razeni] ?? -1)));
   const stran = Math.max(1, Math.ceil(vyber.length / NA_STRANU));
@@ -105,7 +109,7 @@ $('hlava').append(...sloupce.map(([klic, popis]) => {
 }));
 $('zpet').onclick = () => { strana--; vykresli('zustat'); window.scrollTo(0, 0); };
 $('dal').onclick = () => { strana++; vykresli('zustat'); window.scrollTo(0, 0); };
-for (const id of ['nick', 'od', 'do', 'kl', 'o279', 'o907', 'chf', 'br', 'dravec', 'vict']) $(id).addEventListener('input', vykresli);
+for (const id of ['nick', 'od', 'do', 'kl', 'of', 'sx', 'o279', 'o907', 'chf', 'br', 'dravec', 'vict']) $(id).addEventListener('input', vykresli);
 vykresli();
 </script>
 </body>
