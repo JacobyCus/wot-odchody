@@ -1,0 +1,19 @@
+name: Rozbor WN8
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rozbor:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rozbor
+        shell: powershell
+        env:
+          WOT_KLIC: ${{ secrets.WOT_KLIC }}
+        run: |
+          New-Item -ItemType Directory -Force data | Out-Null
+          Set-Content nastaveni.txt "klic=$env:WOT_KLIC`nklany=czsk" -Encoding UTF8
+          .\wn8rozbor.ps1
