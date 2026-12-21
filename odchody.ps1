@@ -121,6 +121,29 @@ function Update-Posledni($odchody) {
     foreach ($o in $zaznamy) { $d = $cas["$($o.account_id)"]; if ($d) { $o | Add-Member -NotePropertyName posledni -NotePropertyValue $d -Force } }
 }
 
+# odchody z fpcstat.cz, ktere jsme sami zachytit nemohli (napr. klan pridany az po odchodu hrace);
+# bere jen hrace, kteri uz ve sledovanem klanu nejsou a nemame je v odchodech z posledních dni
+function Get-OdchodyZFpc($stav, $odchody, $odesli) {
+    $hraci = Invoke-RestMethod 'https://fpcstat.cz/api/odchody/players' -TimeoutSec 60 -UserAgent 'wot-odchody'
+    $podleId = @{}
+    foreach ($tag in @($stav.Keys)) { $podleId["$($stav[$tag].clan_id)"] = $tag }
+    $mez = (Get-Date).AddDays(-2).ToString('yyyy-MM-dd')
+    $zname = @{}
+    foreach ($o in @($odchody | Where-Object { $_ -and $_.datum -ge $mez })) { $zname["$($o.account_id)|$($o.klan)"] = $true }
+    foreach ($o in @($odesli)) { $zname["$($o.account_id)|$($o.klan)"] = $true }
+    $nove = @()
+    foreach ($h in @($hraci)) {
+        if ("$($h.emblems_small) $($h.emblems_large)" -notmatch '/(\d+)/emblem_') { continue }
+        $tag = $podleId[$Matches[1]]
+        if (-not $tag -or $zname["$($h.account_id)|$tag"]) { continue }
+        if (@($stav[$tag].clenove | Where-Object { "$($_.account_id)" -eq "$($h.account_id)" }).Count) { continue }
+        $zname["$($h.account_id)|$tag"] = $true
+        $nove += [pscustomobject]@{ account_id = [long]$h.account_id; jmeno = $h.nickname; klan = $tag; bojovy = ("$($h.role)" -match 'bojov'); zdroj = 'fpcstat.cz' }
+    }
+    if ($nove.Count) { Write-Host "Odchody převzaté z fpcstat.cz: $(($nove | ForEach-Object { "$($_.jmeno) [$($_.klan)]" }) -join ', ')" }
+    return $nove
+}
+
 # porovna ulozeny seznam clenu s aktualnim
 function Compare-Clenove($stare, $nove) {
     $ted = @{}
@@ -256,6 +279,8 @@ function Invoke-Aktualizace {
         $sledovane += $tag
     }
 
+    try { $odesli += @(Get-OdchodyZFpc $stav $odchody $odesli) } catch { Write-Warning "Odchody z fpcstat.cz se nepodařilo převzít: $($_.Exception.Message)" }
+
     $hraciSoubor = Join-Path $dataDir 'hraci.json'
     $hraci = Read-Hraci $hraciSoubor
     # kdo odesel z klanu, toho sledujeme dal, i kdyz pujde do ciziho
@@ -284,6 +309,7 @@ function Invoke-Aktualizace {
                 datum = $script:Den; account_id = $o.account_id; jmeno = $o.jmeno
                 klan = $o.klan; bitvy = $bitvy; wn8 = $wn8; wn8ok = $true; wn8v = $script:Wn8Verze; bojovy = [bool]$o.bojovy
             }
+            if ($o.zdroj) { $odchody[-1] | Add-Member -NotePropertyName zdroj -NotePropertyValue $o.zdroj -Force }
         }
     }
 
