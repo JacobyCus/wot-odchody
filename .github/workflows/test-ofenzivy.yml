@@ -9,7 +9,14 @@ jobs:
         env:
           WOT_KLIC: ${{ secrets.WOT_KLIC }}
         run: |
-          $ids = '544488854,502779254,500977720,521536373'
-          $r = Invoke-RestMethod -Method Post -Uri 'https://api.worldoftanks.eu/wot/account/info/' -Body @{ application_id = $env:WOT_KLIC; account_id = $ids; extra = 'statistics.globalmap_absolute'; fields = 'nickname,statistics.all.battles,statistics.stronghold_defense.battles,statistics.stronghold_skirmish.battles,statistics.globalmap_absolute.battles' }
-          $r.status
-          foreach ($p in $r.data.PSObject.Properties) { $s = $p.Value.statistics; "$($p.Value.nickname): vse=$($s.all.battles) ofenzivy=$($s.stronghold_defense.battles) sarvatky=$($s.stronghold_skirmish.battles) gmX=$($s.globalmap_absolute.battles)" }
+          $u = 'https://api.worldoftanks.eu/wot'
+          $tiery = @{}
+          for ($s = 1; $s -le 30; $s++) { $d = (Invoke-RestMethod -Method Post -Uri "$u/encyclopedia/vehicles/" -Body @{ application_id = $env:WOT_KLIC; fields = 'tier'; limit = 100; page_no = $s }).data; $pp = @($d.PSObject.Properties); foreach ($p in $pp) { $tiery[[int]$p.Name] = $p.Value.tier }; if ($pp.Count -lt 100) { break } }
+          foreach ($id in '502779254','544488854','521536373') {
+            $r = Invoke-RestMethod -Method Post -Uri "$u/tanks/stats/" -Body @{ application_id = $env:WOT_KLIC; account_id = $id; extra = 'globalmap_absolute'; fields = 'tank_id,stronghold_skirmish.battles,stronghold_defense.battles,globalmap.battles,all.battles' }
+            "status $($r.status) $($r.error.message)"
+            $t = @($r.data."$id")
+            $sk = @{}; $of = @{}; foreach ($x in $t) { $tr = $tiery[[int]$x.tank_id]; $sk[$tr] += [int]$x.stronghold_skirmish.battles; $of[$tr] += [int]$x.stronghold_defense.battles }
+            "$id tanku=$($t.Count) sarvatky podle tieru: " + (($sk.Keys | Sort-Object | ForEach-Object { "T$($_)=$($sk[$_])" }) -join ' ')
+            "$id ofenzivy podle tieru: " + (($of.Keys | Sort-Object | ForEach-Object { "T$($_)=$($of[$_])" }) -join ' ')
+          }
