@@ -82,3 +82,28 @@ function Add-KlanyZFpc($dataDir) {
     if ($pridano) { Save-Klany $klany $dataDir }
     Write-Host "Z fpcstat.cz nově přidáno klanů: $pridano"
 }
+
+# navrzene klany (mozna), ktere maji v profilu klanu cestinu nebo slovenstinu, se povysi na sledovane;
+# verejny dotaz stranky klanu, bez API klice, po jednom klanu s pauzou
+function Add-KlanyZJazyka($dataDir) {
+    $klany = Read-Klany $dataDir
+    $start = Get-Date
+    $zmeneno = 0; $zkontrolovano = 0
+    foreach ($k in @($klany.Values | Where-Object { $_.czsk -eq 'mozna' })) {
+        if (((Get-Date) - $start).TotalMinutes -gt 20) { break }
+        try {
+            $r = Invoke-RestMethod "https://eu.wargaming.net/clans/wot/$($k.clan_id)/api/claninfo/" -TimeoutSec 30 -UserAgent 'wot-odchody' -Headers @{ 'X-Requested-With' = 'XMLHttpRequest' }
+            $zkontrolovano++
+            $jazyky = @($r.clanview.profiles | Where-Object { $_.type -eq 'clan' } | ForEach-Object { $_.languages_list } | Where-Object { $_ })
+            if ($jazyky -contains 'cs' -or $jazyky -contains 'sk') {
+                $k.czsk = 'ano'
+                $k.duvod = 'jazyk klanu: ' + ((@($jazyky | Where-Object { $_ -in 'cs', 'sk' } | ForEach-Object { if ($_ -eq 'cs') { 'čeština' } else { 'slovenština' } })) -join ', ')
+                $zmeneno++
+            }
+        } catch { }
+        Start-Sleep -Milliseconds 300
+    }
+    if ($zmeneno) { Save-Klany $klany $dataDir }
+    Write-Host "Podle jazyka klanu povýšeno: $zmeneno (zkontrolováno $zkontrolovano)"
+}
+
