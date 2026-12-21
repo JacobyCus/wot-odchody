@@ -47,12 +47,13 @@ function Get-HistorieHracu($dataDir, $hotovo, $vystup, $cast, $casti) {
     [IO.File]::AppendAllLines($vystup, $radky)
 }
 
-# klan, kterym proslo aspon 10 nasich hracu, navrhne ke kontrole
+# klan, kterym proslo aspon 10 nasich hracu, navrhne ke kontrole; vic nez 15 hracu = rovnou sledovany
 function Add-ZHistorie($dataDir, $historie) {
     $klany = Read-Klany $dataDir
     $pocty = @{}
     foreach ($radek in $historie.Values) {
-        foreach ($k in $radek.Split(',')) { if ($k -and -not $klany.Contains($k)) { $pocty[$k]++ } }
+        # pocita se i klan, ktery uz je jen navrzeny ke kontrole; sledovane ('ano') a vyloucene ('ne') se preskakuji
+        foreach ($k in $radek.Split(',')) { if ($k -and (-not $klany.Contains($k) -or $klany[$k].czsk -eq 'mozna')) { $pocty[$k]++ } }
     }
     $kandidati = @($pocty.Keys | Where-Object { $pocty[$_] -ge 10 })
     $pridano = 0
@@ -61,7 +62,7 @@ function Add-ZHistorie($dataDir, $historie) {
         $data = Get-Api 'wot/clans/info' @{ clan_id = $davka; fields = 'tag,name,members_count' }
         foreach ($p in $data.PSObject.Properties) {
             $k = $p.Value
-            if ($k -and $k.members_count -gt 0 -and (Add-Klan $klany $p.Name $k.tag $k.name $k.members_count 'mozna' "prošlo jím $($pocty[$p.Name]) hráčů z CZ/SK klanů")) { $pridano++ }
+            if ($k -and $k.members_count -gt 0 -and (Add-Klan $klany $p.Name $k.tag $k.name $k.members_count $(if ($pocty[$p.Name] -gt 15) { 'ano' } else { 'mozna' }) "prošlo jím $($pocty[$p.Name]) hráčů z CZ/SK klanů")) { $pridano++ }
         }
     }
     Save-Klany $klany $dataDir
