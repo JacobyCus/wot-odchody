@@ -2,8 +2,8 @@ name: Klany podle jazyka
 
 on:
   schedule:
-    # UTC = 22:10 cesky cas v zime, jednou tydne (v nedeli); pruchod trva nekolik hodin
-    - cron: '10 21 * * 0'
+    # UTC = 22:10 cesky cas v zime; kazdou noc jedna ctrnactina klanu
+    - cron: '10 21 * * *'
   workflow_dispatch:
 
 permissions:
@@ -30,29 +30,28 @@ jobs:
           name: ids
           path: jazyky-ids.csv
 
-  # sest soubeznych casti; verejny dotaz klanu nepotrebuje klic
+  # jedna ctrnactina klanu za noc (14 noci na cely pruchod), pomalu a v jedne casti; verejny dotaz klanu nepotrebuje klic
   cast:
     needs: seznam
     runs-on: windows-latest
     timeout-minutes: 350
-    strategy:
-      fail-fast: false
-      matrix:
-        cast: [0, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: ids
-      - name: Projit klany
+      - name: Projit dnesni ctrnactinu klanu
         shell: powershell
         timeout-minutes: 340
-        run: .\jazyky.ps1 -Cast ${{ matrix.cast }} -Casti 6
+        run: |
+          $dil = [int](Get-Date).DayOfYear % 14
+          Write-Host "Dnešní čtrnáctina: $dil"
+          .\jazyky.ps1 -Cast $dil -Casti 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cast-${{ matrix.cast }}
-          path: jazyky-cast-${{ matrix.cast }}.csv
+          name: cast
+          path: jazyky-cast-*.csv
           if-no-files-found: ignore
 
   # kratky zapis, proto se stridá s aktualizacemi
@@ -74,7 +73,7 @@ jobs:
           name: ids
       - uses: actions/download-artifact@v4
         with:
-          pattern: cast-*
+          pattern: cast
           path: casti
           merge-multiple: true
       - name: Zapsat jazyky

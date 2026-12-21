@@ -38,7 +38,7 @@ function Get-JazykyCast($cast, $casti) {
         }
         if ($radky.Count -ge 500) { [IO.File]::AppendAllLines($vystup, $radky); $radky.Clear() }
         if (++$n % 2000 -eq 0) { Write-Host "Projito $n z $($moje.Count)" }
-        Start-Sleep -Milliseconds 200
+        Start-Sleep -Milliseconds 700
     }
     [IO.File]::AppendAllLines($vystup, $radky)
 }
