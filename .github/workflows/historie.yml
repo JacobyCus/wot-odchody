@@ -3,7 +3,7 @@ name: Historie hracu
 on:
   schedule:
     # denne; po prvnim projiti uz jen novi hraci
-    - cron: '15 3 * * *'
+    - cron: '15 20 * * *'
       timezone: 'Europe/Prague'
   workflow_dispatch:
 
