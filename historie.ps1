@@ -47,7 +47,7 @@ function Get-HistorieHracu($dataDir, $hotovo, $vystup, $cast, $casti) {
     [IO.File]::AppendAllLines($vystup, $radky)
 }
 
-# klan, kterym proslo aspon 10 nasich hracu, navrhne ke kontrole; vic nez 15 hracu = rovnou sledovany
+# klan, kterym proslo aspon 10 nasich hracu, navrhne ke kontrole; pokud se v klanu mluvi cesky ci slovensky, je rovnou sledovany
 function Add-ZHistorie($dataDir, $historie) {
     $klany = Read-Klany $dataDir
     $pocty = @{}
@@ -62,7 +62,10 @@ function Add-ZHistorie($dataDir, $historie) {
         $data = Get-Api 'wot/clans/info' @{ clan_id = $davka; fields = 'tag,name,members_count' }
         foreach ($p in $data.PSObject.Properties) {
             $k = $p.Value
-            if ($k -and $k.members_count -gt 0 -and (Add-Klan $klany $p.Name $k.tag $k.name $k.members_count $(if ($pocty[$p.Name] -gt 15) { 'ano' } else { 'mozna' }) "prošlo jím $($pocty[$p.Name]) hráčů z CZ/SK klanů")) { $pridano++ }
+            $jistota = 'mozna'; $duvod = "prošlo jím $($pocty[$p.Name]) hráčů z CZ/SK klanů"
+            # hned se zkontroluje jazyk klanu: cestina nebo slovenstina = rovnou sledovany
+            try { $j = @(Get-JazykyKlanu $p.Name); if ($j -contains 'cs' -or $j -contains 'sk') { $jistota = 'ano'; $duvod = 'jazyk klanu: ' + (Get-JazykPopis $j) } } catch { }
+            if ($k -and $k.members_count -gt 0 -and (Add-Klan $klany $p.Name $k.tag $k.name $k.members_count $jistota $duvod)) { $pridano++ }
         }
     }
     Save-Klany $klany $dataDir

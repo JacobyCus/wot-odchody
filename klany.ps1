@@ -92,12 +92,11 @@ function Add-KlanyZJazyka($dataDir) {
     foreach ($k in @($klany.Values | Where-Object { $_.czsk -eq 'mozna' })) {
         if (((Get-Date) - $start).TotalMinutes -gt 20) { break }
         try {
-            $r = Invoke-RestMethod "https://eu.wargaming.net/clans/wot/$($k.clan_id)/api/claninfo/" -TimeoutSec 30 -UserAgent 'wot-odchody' -Headers @{ 'X-Requested-With' = 'XMLHttpRequest' }
+            $jazyky = @(Get-JazykyKlanu $k.clan_id)
             $zkontrolovano++
-            $jazyky = @($r.clanview.profiles | Where-Object { $_.type -eq 'clan' } | ForEach-Object { $_.languages_list } | Where-Object { $_ })
             if ($jazyky -contains 'cs' -or $jazyky -contains 'sk') {
                 $k.czsk = 'ano'
-                $k.duvod = 'jazyk klanu: ' + ((@($jazyky | Where-Object { $_ -in 'cs', 'sk' } | ForEach-Object { if ($_ -eq 'cs') { 'čeština' } else { 'slovenština' } })) -join ', ')
+                $k.duvod = 'jazyk klanu: ' + (Get-JazykPopis $jazyky)
                 $zmeneno++
             }
         } catch { }
@@ -107,3 +106,28 @@ function Add-KlanyZJazyka($dataDir) {
     Write-Host "Podle jazyka klanu povýšeno: $zmeneno (zkontrolováno $zkontrolovano)"
 }
 
+# jazyky z profilu klanu; verejny dotaz stranky klanu, bez API klice
+function Get-JazykyKlanu($id) {
+    $r = Invoke-RestMethod "https://eu.wargaming.net/clans/wot/$id/api/claninfo/" -TimeoutSec 30 -UserAgent 'wot-odchody' -Headers @{ 'X-Requested-With' = 'XMLHttpRequest' }
+    return @($r.clanview.profiles | Where-Object { $_.type -eq 'clan' } | ForEach-Object { $_.languages_list } | Where-Object { $_ })
+}
+
+function Get-JazykPopis($jazyky) {
+    return (@($jazyky | Where-Object { $_ -in 'cs', 'sk' } | ForEach-Object { if ($_ -eq 'cs') { 'čeština' } else { 'slovenština' } }) -join ', ')
+}
+
+# stranka "Klany podle jazyka" z data\jazyky.csv (clan_id;tag;nazev;clenu;jazyky)
+function Write-Jazyky($dataDir) {
+    $klany = Read-Klany $dataDir
+    $soubor = Join-Path $dataDir 'jazyky.csv'
+    $radky = @()
+    if (Test-Path -LiteralPath $soubor) {
+        $radky = @(Import-Csv -LiteralPath $soubor -Delimiter ';' -Encoding UTF8 | Sort-Object { -[int]$_.clenu } | ForEach-Object {
+            $z = $klany["$($_.clan_id)"]
+            , @($_.tag, $_.nazev, [int]$_.clenu, $_.jazyky, $_.clan_id, $(if ($z) { $z.czsk } else { '' }))
+        })
+    }
+    $data = ConvertTo-Json -Depth 3 -Compress -InputObject $radky
+    $sablona = Get-Content -LiteralPath (Join-Path $Slozka 'klany-jazyk-sablona.html') -Raw -Encoding UTF8
+    Save-Text (Join-Path $Slozka 'klany-jazyk.html') $sablona.Replace('/*DATA*/null', $data.Replace('<', '\u003c'))
+}

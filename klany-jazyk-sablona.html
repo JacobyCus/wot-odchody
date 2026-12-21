@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Klany podle jazyka</title>
+<link rel="stylesheet" href="styl.css">
+</head><body>
+<div class="pruh">
+  <span class="znacka">WoT klany</span>
+  <nav class="zalozky"><a href="index.html">Odchody</a><a href="nabor.html">Volní hráči</a><a href="klany-czsk.html">CZ/SK klany</a><a class="aktivni" href="klany-jazyk.html">Podle jazyka</a></nav>
+</div>
+<div class="obsah">
+<h1>Klany podle jazyka</h1>
+<p class="podtitul">Všechny klany, které mají v profilu češtinu nebo slovenštinu. Každou noc se projdou znovu.</p>
+<div class="ovladani">
+  <label>Hledat <input id="q" type="search" placeholder="zkratka nebo název"></label>
+  <label>Zobrazit <select id="t"><option value="">všechny</option><option value="ano">sledujeme</option><option value="mozna">návrh ke kontrole</option><option value="nic">nesledujeme</option></select></label>
+  <span id="n" class="stav"></span>
+</div>
+<div class="tabulka"><table class="text"><thead><tr><th>Zkratka</th><th>Název</th><th>Členů</th><th>Jazyk</th><th>Stav</th></tr></thead><tbody id="b"></tbody></table></div>
+</div>
+<script>
+const data=/*DATA*/null;
+const q=document.getElementById('q'),t=document.getElementById('t');
+const stav={ano:'sledujeme',mozna:'návrh',ne:'vyloučen','':'nesledujeme'};
+function vykresli(){
+  const h=q.value.toLowerCase();
+  const v=data.filter(k=>(!t.value||(t.value==='nic'?!k[5]:k[5]===t.value))&&(k[0]+' '+k[1]).toLowerCase().includes(h));
+  document.getElementById('n').textContent='Klanů: '+v.length;
+  document.getElementById('b').replaceChildren(...v.slice(0,3000).map(k=>{
+    const tr=document.createElement('tr'),a=document.createElement('a');
+    a.textContent=k[0];a.target='_blank';a.href='https://eu.wargaming.net/clans/wot/'+encodeURIComponent(k[4])+'/';
+    for(const obsah of [a,k[1],k[2],k[3],stav[k[5]]??k[5]]){const td=document.createElement('td');td.append(obsah);tr.append(td)}
+    return tr;
+  }));
+}
+q.oninput=t.onchange=vykresli;vykresli();
+</script></body></html>

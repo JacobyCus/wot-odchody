@@ -1,0 +1,93 @@
+name: Klany podle jazyka
+
+on:
+  schedule:
+    # UTC = 22:10 cesky cas v zime; pruchod trva nekolik hodin
+    - cron: '10 21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: jazyky
+  cancel-in-progress: false
+
+jobs:
+  seznam:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Seznam klanu
+        shell: powershell
+        env:
+          WOT_KLIC: ${{ secrets.WOT_KLIC }}
+        run: |
+          Set-Content nastaveni.txt "klic=$env:WOT_KLIC`nklany=czsk" -Encoding UTF8
+          .\jazyky.ps1 -Seznam
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ids
+          path: jazyky-ids.csv
+
+  # sest soubeznych casti; verejny dotaz klanu nepotrebuje klic
+  cast:
+    needs: seznam
+    runs-on: windows-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        cast: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ids
+      - name: Projit klany
+        shell: powershell
+        timeout-minutes: 340
+        run: .\jazyky.ps1 -Cast ${{ matrix.cast }} -Casti 6
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cast-${{ matrix.cast }}
+          path: jazyky-cast-${{ matrix.cast }}.csv
+          if-no-files-found: ignore
+
+  # kratky zapis, proto se stridá s aktualizacemi
+  zapsat:
+    needs: [seznam, cast]
+    if: always() && needs.seznam.result == 'success'
+    runs-on: windows-latest
+    concurrency:
+      group: aktualizace
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: data
+      - uses: actions/download-artifact@v4
+        with:
+          name: ids
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cast-*
+          path: casti
+          merge-multiple: true
+      - name: Zapsat jazyky
+        shell: powershell
+        run: .\jazyky.ps1 -Zapsat
+      - name: Ulozit data
+        shell: bash
+        working-directory: data
+        run: |
+          rm -f wn8exp.json *.tmp
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan nova
+          git add -A
+          git commit -qm "Data $(date +%F)"
+          git push -qf origin nova:data

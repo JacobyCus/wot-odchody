@@ -189,11 +189,6 @@ function Invoke-Aktualizace {
         try { Add-KlanyZFpc $dataDir } catch { Write-Warning "Klany z fpcstat.cz se nepodařilo doplnit: $($_.Exception.Message)" }
     }
 
-    # navrzene klany s cestinou nebo slovenstinou v profilu povysit na sledovane (jen vecer a pri rucnim spusteni, trva nekolik minut)
-    if ((Get-Date).Hour -ge 22 -or $env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
-        try { Add-KlanyZJazyka $dataDir } catch { Write-Warning "Jazyky klanů se nepodařilo zkontrolovat: $($_.Exception.Message)" }
-    }
-
     # id klanu: z minula, ze seznamu CZ/SK klanu, nebo vyhledanim zkratky
     $idKlanu = [ordered]@{}
     foreach ($tag in $nastaveni.klany) {
@@ -321,7 +316,7 @@ function Invoke-Aktualizace {
     Save-Text $stavSoubor (ConvertTo-Json -Depth 5 -Compress -InputObject $stav)
     Save-Text $hraciSoubor (ConvertTo-Json -Depth 4 -Compress -InputObject $hraci)
     Write-Stranka $odchody $sledovane
-    try { Add-KlanyZPrechodu $hraci $dataDir; Write-Klany (Read-Klany $dataDir) } catch { Write-Warning "Seznam klanů se nepodařilo doplnit: $($_.Exception.Message)" }
+    try { Add-KlanyZPrechodu $hraci $dataDir; Write-Klany (Read-Klany $dataDir); Write-Jazyky $dataDir } catch { Write-Warning "Seznam klanů se nepodařilo doplnit: $($_.Exception.Message)" }
     Write-Host "Hotovo. Nových odchodů: $($odesli.Count)"
 }
 

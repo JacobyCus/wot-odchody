@@ -1,0 +1,91 @@
+﻿# Nocni pruchod vsech klanu: jazyk z profilu klanu (verejny dotaz stranky klanu, bez klice).
+#   -Seznam   vypise id klanu z API (potrebuje klic)
+#   -Cast n -Casti m   projde svou cast klanu
+#   -Zapsat   slozi vysledky do data\jazyky.csv a navrzene klany s cestinou ci slovenstinou povysi na sledovane
+param([int]$Cast = 0, [int]$Casti = 1, [switch]$Seznam, [switch]$Zapsat, [int]$MinClenu = 5)
+$volby = @{ cast = $Cast; casti = $Casti; seznam = [bool]$Seznam; zapsat = [bool]$Zapsat; minimum = $MinClenu }
+. "$PSScriptRoot\odchody.ps1"
+
+function Save-SeznamKlanu($minimum) {
+    $ids = New-Object Collections.Generic.List[object]
+    for ($strana = 1; ; $strana++) {
+        $klany = @(Get-Api 'wot/clans/list' @{ page_no = $strana; limit = 100; fields = 'clan_id,tag,name,members_count' } | ForEach-Object { $_ })
+        foreach ($k in $klany) { if ($k.members_count -ge $minimum) { $ids.Add([pscustomobject]@{ clan_id = $k.clan_id; tag = $k.tag; nazev = $k.name; clenu = $k.members_count }) } }
+        if ($strana % 100 -eq 0) { Write-Host "Seznam klanů: strana $strana, vybráno $($ids.Count)" }
+        if ($klany.Count -lt 100) { break }
+    }
+    $ids | Export-Csv -LiteralPath (Join-Path $Slozka 'jazyky-ids.csv') -Delimiter ';' -Encoding UTF8 -NoTypeInformation
+    Write-Host "Klanů k projití: $($ids.Count)"
+}
+
+function Get-JazykyCast($cast, $casti) {
+    $vystup = Join-Path $Slozka "jazyky-cast-$cast.csv"
+    [IO.File]::WriteAllText($vystup, '')
+    $moje = @(Import-Csv -LiteralPath (Join-Path $Slozka 'jazyky-ids.csv') -Delimiter ';' -Encoding UTF8 | ForEach-Object -Begin { $i = 0 } -Process { if ($i++ % $casti -eq $cast) { $_ } })
+    Write-Host "Část $($cast + 1)/${casti}: klanů $($moje.Count)"
+    $radky = New-Object Collections.Generic.List[string]
+    $start = Get-Date; $chyby = 0; $n = 0
+    foreach ($k in $moje) {
+        if (((Get-Date) - $start).TotalMinutes -gt 300) { Write-Warning 'Časový limit části, zbytek zítra.'; break }
+        try {
+            $j = @(Get-JazykyKlanu $k.clan_id)
+            $chyby = 0
+            $radky.Add("$($k.clan_id);$($j -join ',')")
+        } catch {
+            # zaniklý klan (404) nevadi, rada jinych chyb znamena vypadek
+            if ("$($_.Exception.Message)" -match '404') { $chyby = 0; $radky.Add("$($k.clan_id);") }
+            elseif (++$chyby -ge 30) { Write-Warning "Průchod přerušen: $($_.Exception.Message)"; break }
+        }
+        if ($radky.Count -ge 500) { [IO.File]::AppendAllLines($vystup, $radky); $radky.Clear() }
+        if (++$n % 2000 -eq 0) { Write-Host "Projito $n z $($moje.Count)" }
+        Start-Sleep -Milliseconds 200
+    }
+    [IO.File]::AppendAllLines($vystup, $radky)
+}
+
+function Save-Jazyky($dataDir) {
+    $info = @{}
+    foreach ($r in Import-Csv -LiteralPath (Join-Path $Slozka 'jazyky-ids.csv') -Delimiter ';' -Encoding UTF8) { $info["$($r.clan_id)"] = $r }
+    $jazyky = @{}
+    foreach ($f in Get-ChildItem -LiteralPath (Join-Path $Slozka 'casti') -Filter 'jazyky-cast-*.csv' -ErrorAction SilentlyContinue) {
+        foreach ($radek in [IO.File]::ReadAllLines($f.FullName)) {
+            $id, $j = $radek.Split(';')
+            if ($id) { $jazyky[$id] = "$j" }
+        }
+    }
+    $soubor = Join-Path $dataDir 'jazyky.csv'
+    # klany, ktere se tentokrat neprosly (vypadek casti), zustanou z minula
+    $vysledek = [ordered]@{}
+    if (Test-Path -LiteralPath $soubor) {
+        foreach ($r in Import-Csv -LiteralPath $soubor -Delimiter ';' -Encoding UTF8) { if (-not $jazyky.ContainsKey("$($r.clan_id)") -and $info.ContainsKey("$($r.clan_id)")) { $vysledek["$($r.clan_id)"] = $r } }
+    }
+    foreach ($id in $jazyky.Keys) {
+        $j = @($jazyky[$id].Split(',') | Where-Object { $_ })
+        if (($j -contains 'cs' -or $j -contains 'sk') -and $info.ContainsKey($id)) {
+            $vysledek[$id] = [pscustomobject]@{ clan_id = $id; tag = $info[$id].tag; nazev = $info[$id].nazev; clenu = $info[$id].clenu; jazyky = (Get-JazykPopis $j) }
+        }
+    }
+    @($vysledek.Values) | Export-Csv -LiteralPath "$soubor.tmp" -Delimiter ';' -Encoding UTF8 -NoTypeInformation
+    Move-Item -LiteralPath "$soubor.tmp" -Destination $soubor -Force
+
+    # navrzene klany, kde se mluvi cesky ci slovensky, se hned sleduji
+    $klany = Read-Klany $dataDir
+    $povyseno = 0
+    foreach ($k in @($klany.Values | Where-Object { $_.czsk -eq 'mozna' })) {
+        if ($vysledek.Contains("$($k.clan_id)")) { $k.czsk = 'ano'; $k.duvod = 'jazyk klanu: ' + $vysledek["$($k.clan_id)"].jazyky; $povyseno++ }
+    }
+    if ($povyseno) { Save-Klany $klany $dataDir }
+    Write-Host "Projito klanů: $($jazyky.Count), s češtinou či slovenštinou: $($vysledek.Count), návrhů povýšeno: $povyseno"
+}
+
+if ($MyInvocation.InvocationName -ne '.') {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $ProgressPreference = 'SilentlyContinue'
+    $ErrorActionPreference = 'Stop'
+    if ($volby.seznam) {
+        $script:Klic = (Read-Nastaveni (Join-Path $Slozka 'nastaveni.txt')).klic
+        Save-SeznamKlanu $volby.minimum
+    }
+    elseif ($volby.zapsat) { Save-Jazyky (Join-Path $Slozka 'data') }
+    else { Get-JazykyCast $volby.cast $volby.casti }
+}

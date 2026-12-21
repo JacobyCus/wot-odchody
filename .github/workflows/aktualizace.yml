@@ -59,6 +59,7 @@ jobs:
           mkdir web
           cp odchody.html web/index.html
           cp klany-czsk.html web/
+          cp klany-jazyk.html web/
           cp nabor.html web/
           cp styl.css web/
 
