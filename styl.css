@@ -41,21 +41,21 @@ input[type=checkbox] { width: 17px; height: 17px; min-height: 0; accent-color: v
 .den { display: flex; align-items: baseline; justify-content: space-between; margin: 26px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--cara); }
 .den h2 { margin: 0; font-size: 15px; letter-spacing: .02em; }
 .den span { color: var(--tlumeny); font-size: 13px; }
-#seznam { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+#seznam { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 10px; }
 #seznam > .den, #seznam > .prazdno { grid-column: 1 / -1; }
-.dlazdice { position: relative; display: flex; flex-direction: column; gap: 10px; min-height: 112px; padding: 11px 12px 10px; text-align: left; font: inherit; color: var(--text); cursor: pointer;
-            background: linear-gradient(150deg, color-mix(in srgb, var(--b) 24%, var(--plocha)) 0%, var(--plocha) 62%);
-            border: 1px solid var(--cara); border-top: 3px solid var(--b); border-radius: 14px; overflow: hidden; }
-.dlazdice:hover { border-color: var(--b); transform: translateY(-2px); }
+.dlazdice { position: relative; display: flex; flex-direction: column; gap: 11px; min-height: 124px; padding: 12px 13px 11px; text-align: left; font: inherit; color: var(--text); cursor: pointer;
+            background: linear-gradient(150deg, color-mix(in srgb, var(--b) 46%, var(--plocha)) 0%, color-mix(in srgb, var(--b) 14%, var(--plocha)) 70%, color-mix(in srgb, var(--b) 8%, var(--plocha)) 100%);
+            border: 1px solid color-mix(in srgb, var(--b) 45%, var(--cara)); border-top: 4px solid var(--b); border-radius: 14px; overflow: hidden; }
+.dlazdice:hover { border-color: var(--b); transform: translateY(-2px); box-shadow: 0 6px 22px color-mix(in srgb, var(--b) 35%, transparent); }
 .dlazdice .horni { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .dlazdice .klan-blok { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.dlazdice img, .znak-prazdny { width: 30px; height: 30px; flex: none; }
+.dlazdice img, .znak-prazdny { width: 34px; height: 34px; flex: none; }
 .znak-prazdny { border-radius: 8px; background: var(--plocha2); }
-.dlazdice .tag { font-weight: 800; font-size: 13px; letter-spacing: .06em; color: var(--tlumeny); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dlazdice .tag { font-weight: 800; font-size: 13px; letter-spacing: .06em; color: color-mix(in srgb, var(--b) 55%, var(--text)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dlazdice .velke { text-align: right; line-height: 1; flex: none; }
-.dlazdice .velke b { display: block; font: 800 27px var(--cisla); color: var(--b); letter-spacing: -.03em; }
+.dlazdice .velke b { display: block; font: 800 30px var(--cisla); color: var(--b); text-shadow: 0 0 18px color-mix(in srgb, var(--b) 40%, transparent); letter-spacing: -.03em; }
 .dlazdice .velke span { font-size: 10px; font-weight: 800; letter-spacing: .12em; color: var(--tlumeny); }
-.dlazdice .jmeno { font-weight: 800; font-size: 15px; overflow-wrap: anywhere; line-height: 1.2; }
+.dlazdice .jmeno { font-weight: 800; font-size: 16px; overflow-wrap: anywhere; line-height: 1.2; }
 .dlazdice .dole { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--tlumeny); }
 .dlazdice .dole { flex-wrap: wrap; row-gap: 4px; }
 .dlazdice .dole span { white-space: nowrap; }
@@ -126,6 +126,10 @@ table.text td:first-child { position: static; }
   .dlazdice .velke { grid-column: 3; grid-row: 1 / 4; align-self: center; }
   .dlazdice .velke b { font-size: 15px; letter-spacing: 0; padding: 7px 10px; min-width: 62px; text-align: center; border-radius: 10px; background: var(--b); color: #101511; }
   .dlazdice .velke span { display: none; }
+  .dlazdice { border-right-color: var(--cara); border-bottom-color: var(--cara); }
+  .dlazdice:hover { box-shadow: none; }
+  .dlazdice .velke b { text-shadow: none; }
+  .dlazdice .tag { color: var(--tlumeny); }
   dialog { padding: 14px; }
   .hlava { gap: 8px; }
   .hlava img { width: 44px; height: 44px; }
