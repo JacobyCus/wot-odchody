@@ -39,9 +39,9 @@ Write-Host ("Měřítko XVM/tomato: poškození {0:N3}, fragy {1:N3}, spoty {2:N
 $skupiny = @{}
 foreach ($id in $xvm.Keys) {
     $v = $podleId[[int]$id]; if (-not $v) { continue }
-    foreach ($klic in "$($v.tier)|$($v.type)", "$($v.tier)") {
-        if (-not $skupiny[$klic]) { $skupiny[$klic] = @{ d = @(); w = @() } }
-        $skupiny[$klic].d += [double]$xvm[$id].expDef; $skupiny[$klic].w += [double]$xvm[$id].expWinRate
+    foreach ($skupina in "$($v.tier)|$($v.type)", "$($v.tier)") {
+        if (-not $skupiny[$skupina]) { $skupiny[$skupina] = @{ d = @(); w = @() } }
+        $skupiny[$skupina].d += [double]$xvm[$id].expDef; $skupiny[$skupina].w += [double]$xvm[$id].expWinRate
     }
 }
 
