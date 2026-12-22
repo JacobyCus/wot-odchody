@@ -97,15 +97,7 @@ function Add-Klan30($hraci, $slozka) {
         foreach ($r in @(Import-Csv -LiteralPath $f.FullName -Delimiter ';' -Encoding UTF8)) { $mapa["$($r.account_id)"] = $r }
         $snimky += [pscustomobject]@{ den = $f.BaseName; mapa = $mapa }
     }
-    # nahodne bitvy jdou doplnit i z celkovych poctu bitev v data\bitvy (sbiraji se driv nez nase snimky)
-    $bitvy = @()
-    foreach ($f in @(Get-ChildItem -LiteralPath (Join-Path (Split-Path $slozka) 'bitvy') -Filter '????-??-??.csv' -ErrorAction SilentlyContinue | Where-Object { $_.BaseName -ge $mez -and $_.BaseName -lt $script:Den } | Sort-Object BaseName)) {
-        $mapa = @{}
-        foreach ($radek in [IO.File]::ReadAllLines($f.FullName)) { $c = $radek.Split(';'); $mapa[$c[0]] = $c[1] }
-        $bitvy += [pscustomobject]@{ den = $f.BaseName; mapa = $mapa }
-    }
     foreach ($h in @($hraci)) {
-        $dn30 = $null; $odDne = $null
         $n30 = $null; $o30 = $null; $s30 = $null; $d30 = $null
         if ($h.PSObject.Properties['nahodne']) {
             foreach ($s in $snimky) {
@@ -115,22 +107,10 @@ function Add-Klan30($hraci, $slozka) {
                     $o30 = [int]$h.ofenzivy - [int]$r.ofenzivy
                     $s30 = [int]$h.sarvatky - [int]$r.sarvatky
                     $d30 = ([datetime]$script:Den - [datetime]$s.den).Days
-                    $odDne = $s.den; $dn30 = $d30
                     break
                 }
             }
         }
-        # starsi udaj o celkovych bitvach ma prednost pred kratsim nasim snimkem
-        foreach ($b in $bitvy) {
-            if ($odDne -and $b.den -ge $odDne) { break }
-            $pred = $b.mapa["$($h.account_id)"]
-            if ($pred -and $h.bitvy) {
-                $n30 = [Math]::Max(0, [int]$h.bitvy - [int]$pred)
-                $dn30 = ([datetime]$script:Den - [datetime]$b.den).Days
-                break
-            }
-        }
-        $h | Add-Member -NotePropertyName dn30 -NotePropertyValue $dn30 -Force
         $h | Add-Member -NotePropertyName n30 -NotePropertyValue $n30 -Force
         $h | Add-Member -NotePropertyName o30 -NotePropertyValue $o30 -Force
         $h | Add-Member -NotePropertyName s30 -NotePropertyValue $s30 -Force
