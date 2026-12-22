@@ -18,7 +18,7 @@ function Update-KlanZalozka($dataDir, $klan) {
     # kdo odesel z klanu, z prehledu mizi
     foreach ($id in @($ulozene.Keys)) { if (-not $clenove[$id]) { $ulozene.Remove($id) } }
 
-    $stare = @($clenove.Keys | Where-Object { -not $ulozene[$_] -or $ulozene[$_].den -ne $script:Den -or $ulozene[$_].wn8v -ne 6 -or -not $ulozene[$_].PSObject.Properties['ofenzivy'] -or -not $ulozene[$_].PSObject.Properties['nahodne'] -or -not $ulozene[$_].PSObject.Properties['garazv'] })
+    $stare = @($clenove.Keys | Where-Object { -not $ulozene[$_] -or $ulozene[$_].den -ne $script:Den -or $ulozene[$_].wn8v -ne 6 -or -not $ulozene[$_].PSObject.Properties['ofenzivy'] -or -not $ulozene[$_].PSObject.Properties['nahodne'] -or $ulozene[$_].garazv -ne 3 })
     if ($stare.Count) {
         $exp = Get-ExpHodnoty
         $tanky = Get-Tanky
@@ -43,7 +43,7 @@ function Update-KlanZalozka($dataDir, $klan) {
                     winrate = [Math]::Round(100.0 * $s.wins / $s.battles, 2); wn8 = (Get-Wn8Hrac $id $exp); wn8v = 6
                     posledni = [DateTimeOffset]::FromUnixTimeSeconds([long]$u.last_battle_time).ToString('yyyy-MM-dd')
                     gr = $u.global_rating; wtr = $wtr[$id]; xp = $s.battle_avg_xp; tx = $g.tx; t8 = $g.t8; t6 = $g.t6
-                    o279 = $g.o279; o907 = $g.o907; chf = $g.chf; garazv = 2
+                    o279 = $g.o279; o907 = $g.o907; chf = $g.chf; garazv = 3
                     klanu = $pocetKlanu; ofenzivy = [int]$u.statistics.stronghold_defense.battles
                     nahodne = [Math]::Max(0, [int]$s.battles - [int]$u.statistics.clan.battles - [int]$u.statistics.company.battles - [int]$u.statistics.team.battles - [int]$u.statistics.historical.battles - [int]$u.statistics.regular_team.battles); sarvatky = [int]$u.statistics.stronghold_skirmish.battles
                     sx = [int](@($t | Where-Object { $_ -and $tanky[[int]$_.tank_id].tier -eq 10 } | ForEach-Object { [int]$_.stronghold_skirmish.battles }) | Measure-Object -Sum).Sum
