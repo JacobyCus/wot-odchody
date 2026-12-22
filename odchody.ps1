@@ -148,27 +148,27 @@ function Get-SarvatkyX($id, $tanky) {
     return $n
 }
 
-# odchody z fpcstat.cz, ktere jsme sami zachytit nemohli (napr. klan pridany az po odchodu hrace);
-# bere jen hrace, kteri uz ve sledovanem klanu nejsou a nemame je v odchodech z posledních dni
-function Get-OdchodyZFpc($stav, $odchody, $odesli) {
+# fpcstat.cz slouzi jen ke kontrole: odchody od nich neprebirame, jen do logu behu vypiseme,
+# kdo nam chybi ve sledovanych klanech (uz v klanu neni a nemame ho v odchodech z poslednich dni)
+function Show-ChybejiciOdchody($stav, $odchody, $odesli) {
     $hraci = Invoke-RestMethod 'https://fpcstat.cz/api/odchody/players' -TimeoutSec 60 -UserAgent 'wot-odchody'
     $podleId = @{}
     foreach ($tag in @($stav.Keys)) { $podleId["$($stav[$tag].clan_id)"] = $tag }
     $mez = (Get-Date).AddDays(-2).ToString('yyyy-MM-dd')
     $zname = @{}
-    foreach ($o in @($odchody | Where-Object { $_ -and $_.datum -ge $mez })) { $zname["$($o.account_id)|$($o.klan)"] = $true }
+    foreach ($o in @($odchody | Where-Object { $_ -and $_.datum -ge $mez -and -not $_.zdroj })) { $zname["$($o.account_id)|$($o.klan)"] = $true }
     foreach ($o in @($odesli)) { $zname["$($o.account_id)|$($o.klan)"] = $true }
-    $nove = @()
+    $chybi = @()
     foreach ($h in @($hraci)) {
         if ("$($h.emblems_small) $($h.emblems_large)" -notmatch '/(\d+)/emblem_') { continue }
         $tag = $podleId[$Matches[1]]
         if (-not $tag -or $zname["$($h.account_id)|$tag"]) { continue }
         if (@($stav[$tag].clenove | Where-Object { "$($_.account_id)" -eq "$($h.account_id)" }).Count) { continue }
         $zname["$($h.account_id)|$tag"] = $true
-        $nove += [pscustomobject]@{ account_id = [long]$h.account_id; jmeno = $h.nickname; klan = $tag; bojovy = ("$($h.role)" -match 'bojov'); zdroj = 'fpcstat.cz' }
+        $chybi += "$($h.nickname) [$tag]"
     }
-    if ($nove.Count) { Write-Host "Odchody převzaté z fpcstat.cz: $(($nove | ForEach-Object { "$($_.jmeno) [$($_.klan)]" }) -join ', ')" }
-    return $nove
+    if ($chybi.Count) { Write-Host "Kontrola podle fpcstat.cz, v odchodech nám chybí ($($chybi.Count)): $($chybi -join ', ')" }
+    else { Write-Host 'Kontrola podle fpcstat.cz: nic nám nechybí.' }
 }
 
 # porovna ulozeny seznam clenu s aktualnim
@@ -227,7 +227,8 @@ function Write-Stranka($odchody, $klany) {
         aktualizace = (Get-Date -Format 'd. M. yyyy HH:mm')
         dnes        = $script:Den
         klany       = @($klany)
-        odchody     = @($odchody)
+        # drive prevzate zaznamy z fpcstat.cz (maji zdroj) zustavaji v datech, ale na webu se neukazuji
+        odchody     = @($odchody | Where-Object { -not $_.zdroj })
     }
     $data = $data.Replace('<', '\u003c')
     $sablona = Get-Content -LiteralPath (Join-Path $Slozka 'sablona.html') -Raw -Encoding UTF8
@@ -306,7 +307,7 @@ function Invoke-Aktualizace {
         $sledovane += $tag
     }
 
-    try { $odesli += @(Get-OdchodyZFpc $stav $odchody $odesli) } catch { Write-Warning "Odchody z fpcstat.cz se nepodařilo převzít: $($_.Exception.Message)" }
+    try { Show-ChybejiciOdchody $stav $odchody $odesli } catch { Write-Warning "Kontrola podle fpcstat.cz se nepovedla: $($_.Exception.Message)" }
 
     $hraciSoubor = Join-Path $dataDir 'hraci.json'
     $hraci = Read-Hraci $hraciSoubor
@@ -336,7 +337,6 @@ function Invoke-Aktualizace {
                 datum = $script:Den; account_id = $o.account_id; jmeno = $o.jmeno
                 klan = $o.klan; bitvy = $bitvy; wn8 = $wn8; wn8ok = $true; wn8v = $script:Wn8Verze; bojovy = [bool]$o.bojovy
             }
-            if ($o.zdroj) { $odchody[-1] | Add-Member -NotePropertyName zdroj -NotePropertyValue $o.zdroj -Force }
         }
     }
 
