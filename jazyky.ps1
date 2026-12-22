@@ -38,7 +38,8 @@ function Get-JazykyCast($cast, $casti) {
         }
         if ($radky.Count -ge 500) { [IO.File]::AppendAllLines($vystup, $radky); $radky.Clear() }
         if (++$n % 2000 -eq 0) { Write-Host "Projito $n z $($moje.Count)" }
-        Start-Sleep -Milliseconds 700
+        # siroky a nepravidelny rozestup, at stranku zbytecne nezatezujeme
+        Start-Sleep -Milliseconds (Get-Random -Minimum 1500 -Maximum 2500)
     }
     [IO.File]::AppendAllLines($vystup, $radky)
 }
