@@ -204,6 +204,12 @@ for (const k of [...new Set(data.odchody.map(o => o.klan))].sort((a, b) => a.loc
   m.value = k;
   $('klan').append(m);
 }
+// zvolene obdobi si prohlizec pamatuje i po nacteni stranky (bez uloziste, napr. v soukromem rezimu, plati 'dnes')
+try {
+  const ulozene = localStorage.getItem('obdobi');
+  if ([...$('obdobi').options].some(o => o.value === ulozene)) $('obdobi').value = ulozene;
+} catch {}
+$('obdobi').addEventListener('input', () => { try { localStorage.setItem('obdobi', $('obdobi').value); } catch {} });
 for (const id of ['obdobi', 'nick', 'od', 'do', 'klan', 'razeni', 'bo', 'of']) $(id).addEventListener('input', vykresli);
 vykresli();
 </script>
