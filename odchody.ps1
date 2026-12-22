@@ -260,6 +260,8 @@ function Invoke-Aktualizace {
         try { Add-KlanyZFpc $dataDir } catch { Write-Warning "Klany z fpcstat.cz se nepodařilo doplnit: $($_.Exception.Message)" }
     }
 
+    try { Add-KlanyZeSeznamuJazyku $dataDir } catch { Write-Warning "Klany podle jazyka se nepodařilo doplnit: $($_.Exception.Message)" }
+
     # id klanu: z minula, ze seznamu CZ/SK klanu, nebo vyhledanim zkratky
     $idKlanu = [ordered]@{}
     foreach ($tag in $nastaveni.klany) {

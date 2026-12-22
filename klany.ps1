@@ -106,6 +106,20 @@ function Add-KlanyZJazyka($dataDir) {
     Write-Host "Podle jazyka klanu povýšeno: $zmeneno (zkontrolováno $zkontrolovano)"
 }
 
+# vsechny klany z nocniho pruchodu (data\jazyky.csv), ktere maji v profilu cestinu nebo slovenstinu, se sleduji;
+# rucni 'ne' zustava
+function Add-KlanyZeSeznamuJazyku($dataDir) {
+    $soubor = Join-Path $dataDir 'jazyky.csv'
+    if (-not (Test-Path -LiteralPath $soubor)) { return }
+    $klany = Read-Klany $dataDir
+    $pridano = 0
+    foreach ($r in Import-Csv -LiteralPath $soubor -Delimiter ';' -Encoding UTF8) {
+        if (Add-Klan $klany $r.clan_id $r.tag $r.nazev $r.clenu 'ano' "jazyk klanu: $($r.jazyky)") { $pridano++ }
+    }
+    if ($pridano) { Save-Klany $klany $dataDir }
+    Write-Host "Podle jazyka klanu nově sledováno: $pridano"
+}
+
 # jazyky z profilu klanu; verejny dotaz stranky klanu, bez API klice
 function Get-JazykyKlanu($id) {
     $r = Invoke-RestMethod "https://eu.wargaming.net/clans/wot/$id/api/claninfo/" -TimeoutSec 30 -UserAgent 'wot-odchody' -Headers @{ 'X-Requested-With' = 'XMLHttpRequest' }
