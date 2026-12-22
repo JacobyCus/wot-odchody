@@ -3,7 +3,7 @@
 function Get-Tanky {
     $tanky = @{}
     for ($strana = 1; $strana -le 30; $strana++) {
-        $data = Get-Api 'wot/encyclopedia/vehicles' @{ fields = 'tier,short_name'; limit = 100; page_no = $strana }
+        $data = Get-Api 'wot/encyclopedia/vehicles' @{ fields = 'tier,short_name,name'; limit = 100; page_no = $strana }
         $polozky = @($data.PSObject.Properties)
         foreach ($p in $polozky) { $tanky[[int]$p.Name] = $p.Value }
         if ($polozky.Count -lt 100) { break }
@@ -25,7 +25,8 @@ function Get-Garaz($odehrane, $tanky) {
             $g.tx++
             if ($v.short_name -match '279') { $g.o279 = $true }
             if ($v.short_name -match '\b907\b') { $g.o907 = $true }
-            if ($v.short_name -match 'Chieftain') { $g.chf = $true }
+            # dva tanky: Chieftain Mk. 6 a T95/FV4201 Chieftain (kratke jmeno toho druheho slovo Chieftain nema)
+            if ($v.name -match 'Chieftain') { $g.chf = $true }
         }
         if ($v.tier -eq 8) { $g.t8++ }
         if ($v.tier -eq 6) { $g.t6++ }
@@ -42,7 +43,7 @@ function Update-Volni($hraci, $dataDir) {
     foreach ($id in $ids) { $bezKlanu[$id] = $true }
     foreach ($id in @($volni.Keys)) { if (-not $bezKlanu[$id]) { $volni.Remove($id) } }
 
-    $stare = @($ids | Where-Object { -not $volni[$_] -or $volni[$_].den -ne $script:Den -or -not $volni[$_].PSObject.Properties['klanu'] -or $volni[$_].wn8v -ne 6 -or -not $volni[$_].posledni -or -not $volni[$_].PSObject.Properties['ofenzivy'] })
+    $stare = @($ids | Where-Object { -not $volni[$_] -or $volni[$_].den -ne $script:Den -or -not $volni[$_].PSObject.Properties['klanu'] -or $volni[$_].wn8v -ne 6 -or -not $volni[$_].posledni -or -not $volni[$_].PSObject.Properties['ofenzivy'] -or -not $volni[$_].PSObject.Properties['garazv'] })
     if ($stare.Count) {
         $exp = Get-ExpHodnoty
         $tanky = Get-Tanky
@@ -69,7 +70,7 @@ function Update-Volni($hraci, $dataDir) {
                     winrate = [Math]::Round(100.0 * $s.wins / $s.battles, 2); wn8 = (Get-Wn8Hrac $id $exp); wn8v = 6
                     posledni = [DateTimeOffset]::FromUnixTimeSeconds([long]$u.last_battle_time).ToString('yyyy-MM-dd')
                     gr = $u.global_rating; wtr = $wtr[$id]; xp = $s.battle_avg_xp; tx = $g.tx; t8 = $g.t8; t6 = $g.t6
-                    o279 = $g.o279; o907 = $g.o907; chf = $g.chf
+                    o279 = $g.o279; o907 = $g.o907; chf = $g.chf; garazv = 2
                     klanu = $pocetKlanu; ofenzivy = [int]$u.statistics.stronghold_defense.battles
                     sx = [int](@($t | Where-Object { $_ -and $tanky[[int]$_.tank_id].tier -eq 10 } | ForEach-Object { [int]$_.stronghold_skirmish.battles }) | Measure-Object -Sum).Sum; br = $g.br; dravec = $g.dravec; vict = $g.vict
                 }
