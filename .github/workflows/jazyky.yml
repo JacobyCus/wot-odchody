@@ -2,7 +2,7 @@ name: Klany podle jazyka
 
 on:
   schedule:
-    # UTC = 22:10 cesky cas v zime; kazdou noc jedna ctrnactina klanu
+    # UTC = 22:10 cesky cas v zime; kazdou noc jedna osmadvacetina klanu
     - cron: '10 21 * * *'
   workflow_dispatch:
 
@@ -30,7 +30,7 @@ jobs:
           name: ids
           path: jazyky-ids.csv
 
-  # jedna ctrnactina klanu za noc (14 noci na cely pruchod), pomalu a v jedne casti; verejny dotaz klanu nepotrebuje klic
+  # jedna osmadvacetina klanu za noc (28 noci na cely pruchod), pomalu a v jedne casti; verejny dotaz klanu nepotrebuje klic
   cast:
     needs: seznam
     runs-on: windows-latest
@@ -40,13 +40,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: ids
-      - name: Projit dnesni ctrnactinu klanu
+      - name: Projit dnesni cast klanu
         shell: powershell
         timeout-minutes: 340
         run: |
-          $dil = [int](Get-Date).DayOfYear % 14
-          Write-Host "Dnešní čtrnáctina: $dil"
-          .\jazyky.ps1 -Cast $dil -Casti 14
+          $dil = [int](Get-Date).DayOfYear % 28
+          Write-Host "Dnešní část: $dil"
+          .\jazyky.ps1 -Cast $dil -Casti 28
       - uses: actions/upload-artifact@v4
         if: always()
         with:
