@@ -123,6 +123,7 @@ function Add-KlanyZeSeznamuJazyku($dataDir) {
 # jazyky z profilu klanu; verejny dotaz stranky klanu, bez API klice
 function Get-JazykyKlanu($id) {
     $r = Invoke-RestMethod "https://eu.wargaming.net/clans/wot/$id/api/claninfo/" -TimeoutSec 30 -UserAgent 'wot-odchody' -Headers @{ 'X-Requested-With' = 'XMLHttpRequest' }
+    if (-not $r.clanview) { throw 'Odpověď bez údajů o klanu.' }
     return @($r.clanview.profiles | Where-Object { $_.type -eq 'clan' } | ForEach-Object { $_.languages_list } | Where-Object { $_ })
 }
 
