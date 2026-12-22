@@ -9,6 +9,12 @@
   .strankovani { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 14px 0 4px; color: var(--tlumeny); font-size: 14px; }
   .strankovani button { font: inherit; font-weight: 600; color: var(--text); background: var(--pozadi); border: 1px solid var(--cara); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
   .strankovani button:disabled { opacity: .4; cursor: default; }
+  /* posuvnik drzi u spodniho okraje okna, at jde tabulka posouvat do stran i uprostred seznamu */
+  .posuvnik { position: sticky; bottom: 0; z-index: 4; overflow-x: scroll; background: var(--plocha); border: 1px solid var(--cara); border-radius: 8px; }
+  .posuvnik div { height: 1px; }
+  .posuvnik::-webkit-scrollbar { height: 16px; }
+  .posuvnik::-webkit-scrollbar-thumb { background: var(--tlumeny); border-radius: 8px; border: 3px solid var(--plocha); }
+  .posuvnik::-webkit-scrollbar-track { background: transparent; }
 </style>
 </head>
 <body>
@@ -34,6 +40,7 @@
   <span id="info" class="stav"></span>
 </div>
 <div class="tabulka"><table><thead><tr id="hlava"></tr></thead><tbody id="telo"></tbody></table></div>
+<div class="posuvnik" id="posuvnik" aria-hidden="true"><div></div></div>
 <div class="strankovani" id="strankovani"><button id="zpet" type="button">‹ Předchozí</button><span id="strana"></span><button id="dal" type="button">Další ›</button></div>
 <p class="pozn">Klanů je počet různých CZ/SK klanů, ve kterých hráč dosud byl. TX, T8 a T6 jsou počty odehraných tanků daného tieru. Náhodné 30d, Ofenzívy 30d a Šarvátky 30d jsou přírůstky z našich denních snímků; dokud nemáme 30 dní historie, jde o kratší období (po najetí myší je vidět, za kolik dní) a pomlčka znamená, že hráč ještě nemá starší snímek. Kliknutím na záhlaví sloupce se řadí.</p>
 </div>
@@ -120,6 +127,19 @@ $('zpet').onclick = () => { strana--; vykresli('zustat'); window.scrollTo(0, 0);
 $('dal').onclick = () => { strana++; vykresli('zustat'); window.scrollTo(0, 0); };
 for (const id of ['nick', 'od', 'do', 'kl', 'of', 'sx', 'o279', 'o907', 'chf', 'br', 'dravec', 'vict']) $(id).addEventListener('input', vykresli);
 vykresli();
+
+// spodni posuvnik a tabulka se posouvaji spolu
+const obal = document.querySelector('.tabulka'), posuvnik = $('posuvnik');
+function sirkaPosuvniku() {
+  posuvnik.hidden = obal.scrollWidth <= obal.clientWidth;
+  posuvnik.firstElementChild.style.width = obal.scrollWidth + 'px';
+  posuvnik.scrollLeft = obal.scrollLeft;
+}
+posuvnik.onscroll = () => { obal.scrollLeft = posuvnik.scrollLeft; };
+obal.onscroll = () => { posuvnik.scrollLeft = obal.scrollLeft; };
+const hlidac = new ResizeObserver(sirkaPosuvniku);
+hlidac.observe(obal);
+hlidac.observe(obal.firstElementChild);
 </script>
 </body>
 </html>
