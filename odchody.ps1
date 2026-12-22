@@ -387,7 +387,9 @@ function Invoke-Aktualizace {
     try { Update-Posledni $odchody } catch { Write-Warning "Datum poslední bitvy se nepodařilo načíst: $($_.Exception.Message)" }
     Add-Aktivita $odchody $slozkaBitev
     try { Update-Volni $hraci $dataDir } catch { Write-Warning "Volné hráče se nepodařilo zpracovat: $($_.Exception.Message)" }
-    try { Update-Goway $dataDir } catch { Write-Warning "Členy GOWAY se nepodařilo zpracovat: $($_.Exception.Message)" }
+    foreach ($klan in $KlanyZalozky) {
+        try { Update-KlanZalozka $dataDir $klan } catch { Write-Warning "Členy $($klan.tag) se nepodařilo zpracovat: $($_.Exception.Message)" }
+    }
 
     # odchody ulozit driv nez novy seznam clenu, aby se pri chybe neztratily
     Save-Text $odchodySoubor (ConvertTo-Json -Depth 6 -InputObject @($odchody))
