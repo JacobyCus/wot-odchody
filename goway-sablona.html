@@ -35,7 +35,7 @@
 </div>
 <div class="tabulka"><table><thead><tr id="hlava"></tr></thead><tbody id="telo"></tbody></table></div>
 <div class="strankovani" id="strankovani"><button id="zpet" type="button">‹ Předchozí</button><span id="strana"></span><button id="dal" type="button">Další ›</button></div>
-<p class="pozn">Klanů je počet různých CZ/SK klanů, ve kterých hráč dosud byl. TX, T8 a T6 jsou počty odehraných tanků daného tieru. Náhodné 30d, Ofenzívy 30d a Šarvátky 30d jsou přírůstky z našich denních snímků; dokud nemáme 30 dní historie, jde o kratší období (po najetí myší je vidět, za kolik dní) a pomlčka znamená, že hráč ještě nemá starší snímek. Kliknutím na záhlaví sloupce se řadí.</p>
+<p class="pozn">Klanů je počet různých CZ/SK klanů, ve kterých hráč dosud byl. TX, T8 a T6 jsou počty odehraných tanků daného tieru. Náhodné 30d, Ofenzívy 30d a Šarvátky 30d jsou přírůstky z našich denních snímků; dokud nemáme 30 dní historie, jde o kratší období (po najetí myší je vidět, za kolik dní) a pomlčka znamená, že hráč ještě nemá starší snímek. U Náhodných 30d se za dobu před prvním snímkem počítají všechny bitvy z účtu, tedy i bitvy na globální mapě. Kliknutím na záhlaví sloupce se řadí.</p>
 </div>
 <script>
 const data = /*DATA*/null;
@@ -62,7 +62,8 @@ function bunka(h, klic) {
     td.append(a);
   } else if (klic === 'n30' || klic === 'o30' || klic === 's30') {
     td.textContent = v == null ? '–' : v.toLocaleString('cs');
-    if (v != null) td.title = 'za ' + h.d30 + ' ' + (h.d30 === 1 ? 'den' : h.d30 >= 2 && h.d30 <= 4 ? 'dny' : 'dní');
+    const d = klic === 'n30' ? h.dn30 : h.d30;
+    if (v != null) td.title = 'za ' + d + ' ' + (d === 1 ? 'den' : d >= 2 && d <= 4 ? 'dny' : 'dní');
   } else if (klic === 'role') {
     td.textContent = role[v] || v || '–';
     td.style.textAlign = 'left';

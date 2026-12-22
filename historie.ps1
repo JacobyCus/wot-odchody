@@ -64,7 +64,18 @@ function Add-ZHistorie($dataDir, $historie) {
             $k = $p.Value
             $jistota = 'mozna'; $duvod = "prošlo jím $($pocty[$p.Name]) hráčů z CZ/SK klanů"
             # hned se zkontroluje jazyk klanu: cestina nebo slovenstina = rovnou sledovany
-            try { $j = @(Get-JazykyKlanu $p.Name); if ($j -contains 'cs' -or $j -contains 'sk') { $jistota = 'ano'; $duvod = 'jazyk klanu: ' + (Get-JazykPopis $j) } } catch { }
+            # stejna pravidla jako u nocniho pruchodu: pauza, a pri odmitnuti zastavit a dal se neptat
+            $stop = Join-Path $dataDir 'jazyky-stop.txt'
+            if ($k -and -not (Test-Path -LiteralPath $stop)) {
+                Start-Sleep -Milliseconds (Get-Random -Minimum 3000 -Maximum 5000)
+                try { $j = @(Get-JazykyKlanu $p.Name); if ($j -contains 'cs' -or $j -contains 'sk') { $jistota = 'ano'; $duvod = 'jazyk klanu: ' + (Get-JazykPopis $j) } }
+                catch {
+                    if ([int]$_.Exception.Response.StatusCode -ne 404) {
+                        [IO.File]::WriteAllText($stop, "$(Get-Date -Format s) klan $($p.Name), $($_.Exception.Message)")
+                        Write-Warning "Zjišťování jazyka zastaveno: $($_.Exception.Message)"
+                    }
+                }
+            }
             if ($k -and $k.members_count -gt 0 -and (Add-Klan $klany $p.Name $k.tag $k.name $k.members_count $jistota $duvod)) { $pridano++ }
         }
     }

@@ -115,3 +115,8 @@ jobs:
           git add -A
           git commit -qm "Data $(date +%F)"
           git push -qf origin nova:data
+      # cerveny beh = GitHub da vedet, ze zjistovani jazyka je zastavene
+      - name: Ohlasit zastaveni
+        shell: bash
+        run: |
+          if [ -f data/jazyky-stop.txt ]; then echo "::error::Zjistovani jazyka klanu zastaveno: $(cat data/jazyky-stop.txt)"; exit 1; fi
