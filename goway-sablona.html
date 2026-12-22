@@ -40,7 +40,9 @@
 <script>
 const data = /*DATA*/null;
 const $ = id => document.getElementById(id);
-const role = { commander: 'Velitel', executive_officer: 'Zástupce', personnel_officer: 'Personalista', combat_officer: 'Bojový důstojník', intelligence_officer: 'Zpravodaj', recruitment_officer: 'Náborář', quartermaster: 'Zásobovač', junior_officer: 'Mladší důstojník', private: 'Voják', recruit: 'Nováček', reservist: 'Záložník' };
+// poradi od nejvyssi role po nejnizsi; podle nej se i radi
+const role = { commander: 'Velitel', executive_officer: 'Výkonný d.', combat_officer: 'Bojový d.', personnel_officer: 'Posádkový d.', recruitment_officer: 'Náborář', intelligence_officer: 'Zpravodajský d.', quartermaster: 'Proviantní d.', junior_officer: 'Mladší d.', private: 'Vojín', recruit: 'Rekrut', reservist: 'Záložník' };
+const poradiRoli = Object.keys(role).reverse();
 const barvy = [[2900, '#c9a3e8'], [2450, '#b98bd6'], [2000, '#6fb0e8'], [1600, '#7ec8e3'],
                [1200, '#8fc25a'], [900, '#c5dc55'], [650, '#f0b33c'], [450, '#f0813c'], [0, '#f06a60']];
 const sloupce = [['jmeno', 'Nick'], ['role', 'Role'], ['bitvy', 'Bitvy'], ['winrate', 'WR %'], ['wn8', 'WN8'], ['gr', 'GR'], ['wtr', 'WTR'], ['klanu', 'Klanů'], ['n30', 'Náhodné 30d'], ['o30', 'Ofenzívy 30d'], ['s30', 'Šarvátky 30d'], ['posledni', 'Dní od bitvy'], ['tx', 'TX'], ['t8', 'T8'],
@@ -93,7 +95,7 @@ function vykresli(zustatNaStrane) {
       && ($('of').value === '' || (h.ofenzivy ?? 0) >= Number($('of').value))
       && ($('sx').value === '' || (h.sx ?? 0) >= Number($('sx').value))
       && ['o279', 'o907', 'chf', 'br', 'dravec', 'vict'].every(k => !$(k).checked || h[k]))
-    .sort((a, b) => smer * (razeni === 'jmeno' ? a.jmeno.localeCompare(b.jmeno) : razeni === 'posledni' ? (dniOdBitvy(a) ?? 1e9) - (dniOdBitvy(b) ?? 1e9) : (a[razeni] ?? -1) - (b[razeni] ?? -1)));
+    .sort((a, b) => smer * (razeni === 'jmeno' ? a.jmeno.localeCompare(b.jmeno) : razeni === 'role' ? poradiRoli.indexOf(a.role) - poradiRoli.indexOf(b.role) : razeni === 'posledni' ? (dniOdBitvy(a) ?? 1e9) - (dniOdBitvy(b) ?? 1e9) : (a[razeni] ?? -1) - (b[razeni] ?? -1)));
   const stran = Math.max(1, Math.ceil(vyber.length / NA_STRANU));
   if (strana >= stran) strana = stran - 1;
   $('telo').replaceChildren(...vyber.slice(strana * NA_STRANU, (strana + 1) * NA_STRANU).map(h => {
