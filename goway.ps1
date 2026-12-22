@@ -1,13 +1,18 @@
 ﻿# Zobrazeni aktualnich clenu jednoho klanu se stejnymi statistikami jako u volnych hracu.
-$GowayId = 500192303
-$GowayTag = 'GOWAY'
+# klany, ktere maji vlastni zalozku; soubory v datech i stranka se jmenuji podle zkratky (goway, 12atp)
+$KlanyZalozky = @(
+    @{ tag = 'GOWAY'; id = 500192303 }
+    @{ tag = '12ATP'; id = 500188988 }
+)
 
 # seznam clenu se bere pri kazde aktualizaci, statistiky se obnovuji jednou denne
-function Update-Goway($dataDir) {
-    $soubor = Join-Path $dataDir 'goway.json'
+function Update-KlanZalozka($dataDir, $klan) {
+    $tag = $klan.tag; $klanId = $klan.id
+    $nazevSouboru = $tag.ToLower()
+    $soubor = Join-Path $dataDir "$nazevSouboru.json"
     $ulozene = Read-Hraci $soubor
-    $info = (Get-Api 'wot/clans/info' @{ clan_id = $GowayId; fields = 'tag,name,members.account_id,members.account_name,members.role' })."$GowayId"
-    if (-not $info -or -not $info.members) { throw 'Klan GOWAY se nepodařilo načíst.' }
+    $info = (Get-Api 'wot/clans/info' @{ clan_id = $klanId; fields = 'tag,name,members.account_id,members.account_name,members.role' })."$klanId"
+    if (-not $info -or -not $info.members) { throw "Klan $tag se nepodařilo načíst." }
     $clenove = @{}
     foreach ($m in @($info.members)) { $clenove["$($m.account_id)"] = $m }
     # kdo odesel z klanu, z prehledu mizi
@@ -44,7 +49,7 @@ function Update-Goway($dataDir) {
                     sx = [int](@($t | Where-Object { $_ -and $tanky[[int]$_.tank_id].tier -eq 10 } | ForEach-Object { [int]$_.stronghold_skirmish.battles }) | Measure-Object -Sum).Sum
                     br = $g.br; dravec = $g.dravec; vict = $g.vict
                 }
-            } catch { Write-Warning "Člen GOWAY $id se nepodařilo načíst: $($_.Exception.Message)" }
+            } catch { Write-Warning "Člen $tag $id se nepodařilo načíst: $($_.Exception.Message)" }
         }
     }
     # role se bere z aktualniho seznamu clenu pri kazdem behu
@@ -52,21 +57,24 @@ function Update-Goway($dataDir) {
         if ($clenove[$id]) { $ulozene[$id] | Add-Member -NotePropertyName role -NotePropertyValue $clenove[$id].role -Force }
     }
     Save-Text $soubor (ConvertTo-Json -Depth 4 -Compress -InputObject $ulozene)
-    Save-GowaySnimek $ulozene $dataDir
-    Add-Goway30 @($ulozene.Values) $dataDir
-    Write-Goway @($ulozene.Values) $info
+    $historie = Join-Path $dataDir "$nazevSouboru-historie"
+    Save-KlanSnimek $ulozene $historie
+    Add-Klan30 @($ulozene.Values) $historie
+    Write-KlanZalozka @($ulozene.Values) $info $tag
 }
 
-function Write-Goway($hraci, $info) {
+function Write-KlanZalozka($hraci, $info, $tag) {
     $data = ConvertTo-Json -Depth 4 -Compress -InputObject @{ aktualizace = (Get-Date -Format 'd. M. yyyy HH:mm'); klan = @{ tag = $info.tag; nazev = $info.name }; hraci = @($hraci) }
     $sablona = Get-Content -LiteralPath (Join-Path $Slozka 'goway-sablona.html') -Raw -Encoding UTF8
-    Save-Text (Join-Path $Slozka 'goway.html') $sablona.Replace('/*DATA*/null', $data.Replace('<', '\u003c'))
+    $soubor = "$($tag.ToLower()).html"
+    # zalozka tohoto klanu je v menu zvyraznena
+    $sablona = $sablona.Replace('__TAG__', $tag).Replace("<a href=`"$soubor`">", "<a class=`"aktivni`" href=`"$soubor`">")
+    Save-Text (Join-Path $Slozka $soubor) $sablona.Replace('/*DATA*/null', $data.Replace('<', '\u003c'))
 }
 
 # nahodne bitvy = vsechny bitvy z uctu bez klanovych, rot, tymovych, historickych a pravidelnych tymovych (ofenzivy a sarvatky jsou v uctu zvlast)
 # denni snimek pocitadel (nahodne bitvy, ofenzivy, sarvatky) pro pozdejsi vypocet za poslednich N dni
-function Save-GowaySnimek($hraci, $dataDir) {
-    $slozka = Join-Path $dataDir 'goway-historie'
+function Save-KlanSnimek($hraci, $slozka) {
     New-Item -ItemType Directory -Force -Path $slozka | Out-Null
     $cesta = Join-Path $slozka "$($script:Den).csv"
     if (Test-Path -LiteralPath $cesta) { return }
@@ -81,8 +89,7 @@ function Save-GowaySnimek($hraci, $dataDir) {
 }
 
 # prirustky za poslednich 30 dni: porovnani se nejstarsim snimkem v okne (kdo v nem je); dokud historie nema 30 dni, jde o kratsi obdobi
-function Add-Goway30($hraci, $dataDir) {
-    $slozka = Join-Path $dataDir 'goway-historie'
+function Add-Klan30($hraci, $slozka) {
     $mez = (Get-Date).AddDays(-30).ToString('yyyy-MM-dd')
     $snimky = @()
     foreach ($f in @(Get-ChildItem -LiteralPath $slozka -Filter '*.csv' -ErrorAction SilentlyContinue | Where-Object { $_.BaseName -ge $mez -and $_.BaseName -lt $script:Den } | Sort-Object BaseName)) {
