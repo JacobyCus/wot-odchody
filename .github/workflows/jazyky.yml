@@ -2,7 +2,7 @@ name: Klany podle jazyka
 
 on:
   schedule:
-    # UTC = 22:10 cesky cas v zime; kazdou noc jedna osmadvacetina klanu
+    # UTC = 22:10 cesky cas v zime; kazdou noc jedna tricetina klanu
     - cron: '10 21 * * *'
   workflow_dispatch:
 
@@ -16,9 +16,22 @@ concurrency:
 jobs:
   seznam:
     runs-on: windows-latest
+    outputs:
+      stop: ${{ steps.stop.outputs.stop }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: data
+      # kdyz nas stranka drive odmitla, neprochazi se, dokud se data/jazyky-stop.txt nesmaze
+      - name: Kontrola zastaveni
+        id: stop
+        shell: bash
+        run: |
+          if [ -f data/jazyky-stop.txt ]; then echo "stop=ano" >> "$GITHUB_OUTPUT"; echo "::warning::Pruchod je zastaveny: $(cat data/jazyky-stop.txt)"; fi
       - name: Seznam klanu
+        if: steps.stop.outputs.stop != 'ano'
         shell: powershell
         env:
           WOT_KLIC: ${{ secrets.WOT_KLIC }}
@@ -26,13 +39,15 @@ jobs:
           Set-Content nastaveni.txt "klic=$env:WOT_KLIC`nklany=czsk" -Encoding UTF8
           .\jazyky.ps1 -Seznam
       - uses: actions/upload-artifact@v4
+        if: steps.stop.outputs.stop != 'ano'
         with:
           name: ids
           path: jazyky-ids.csv
 
-  # jedna osmadvacetina klanu za noc (28 noci na cely pruchod), pomalu a v jedne casti; verejny dotaz klanu nepotrebuje klic
+  # jedna tricetina klanu za noc (30 noci na cely pruchod), pomalu a v jedne casti; verejny dotaz klanu nepotrebuje klic
   cast:
     needs: seznam
+    if: needs.seznam.outputs.stop != 'ano'
     runs-on: windows-latest
     timeout-minutes: 350
     steps:
@@ -44,20 +59,22 @@ jobs:
         shell: powershell
         timeout-minutes: 340
         run: |
-          $dil = [int](Get-Date).DayOfYear % 28
+          $dil = [int](Get-Date).DayOfYear % 30
           Write-Host "Dnešní část: $dil"
-          .\jazyky.ps1 -Cast $dil -Casti 28
+          .\jazyky.ps1 -Cast $dil -Casti 30
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: cast
-          path: jazyky-cast-*.csv
+          path: |
+            jazyky-cast-*.csv
+            jazyky-stop.txt
           if-no-files-found: ignore
 
   # kratky zapis, proto se stridá s aktualizacemi
   zapsat:
     needs: [seznam, cast]
-    if: always() && needs.seznam.result == 'success'
+    if: always() && needs.seznam.result == 'success' && needs.seznam.outputs.stop != 'ano'
     runs-on: windows-latest
     concurrency:
       group: aktualizace
@@ -90,3 +107,8 @@ jobs:
           git add -A
           git commit -qm "Data $(date +%F)"
           git push -qf origin nova:data
+      # cerveny beh = GitHub da vedet, ze se pruchod zastavil
+      - name: Ohlasit zastaveni
+        shell: bash
+        run: |
+          if [ -f casti/jazyky-stop.txt ]; then echo "::error::Pruchod klanu zastaven, mozne blokovani: $(cat casti/jazyky-stop.txt)"; exit 1; fi

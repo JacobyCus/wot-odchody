@@ -24,22 +24,29 @@ function Get-JazykyCast($cast, $casti) {
     $moje = @(Import-Csv -LiteralPath (Join-Path $Slozka 'jazyky-ids.csv') -Delimiter ';' -Encoding UTF8 | ForEach-Object -Begin { $i = 0 } -Process { if ($i++ % $casti -eq $cast) { $_ } })
     Write-Host "Část $($cast + 1)/${casti}: klanů $($moje.Count)"
     $radky = New-Object Collections.Generic.List[string]
-    $start = Get-Date; $chyby = 0; $n = 0
+    $start = Get-Date; $vypadky = 0; $n = 0
     foreach ($k in $moje) {
         if (((Get-Date) - $start).TotalMinutes -gt 300) { Write-Warning 'Časový limit části, zbytek zítra.'; break }
         try {
             $j = @(Get-JazykyKlanu $k.clan_id)
-            $chyby = 0
+            $vypadky = 0
             $radky.Add("$($k.clan_id);$($j -join ',')")
         } catch {
-            # zaniklý klan (404) nevadi, rada jinych chyb znamena vypadek
-            if ("$($_.Exception.Message)" -match '404') { $chyby = 0; $radky.Add("$($k.clan_id);") }
-            elseif (++$chyby -ge 30) { Write-Warning "Průchod přerušen: $($_.Exception.Message)"; break }
+            $kod = [int]$_.Exception.Response.StatusCode
+            # zaniklý klan (404) nevadi; jina chybova odpoved nebo stranka bez udaju o klanu (napr. kontrola proti botum)
+            # muze znamenat odmitnuti, proto se hned konci a nic se nezkousi znovu; bez odpovedi az po trech za sebou
+            if ($kod -eq 404) { $vypadky = 0; $radky.Add("$($k.clan_id);") }
+            elseif ($kod -or "$($_.Exception.Message)" -match 'bez údajů o klanu' -or ++$vypadky -ge 3) {
+                $duvod = "$(Get-Date -Format s) klan $($k.clan_id), HTTP $kod, $($_.Exception.Message)"
+                [IO.File]::WriteAllText((Join-Path $Slozka 'jazyky-stop.txt'), $duvod)
+                Write-Warning "Průchod zastaven: $duvod"
+                break
+            }
         }
         if ($radky.Count -ge 500) { [IO.File]::AppendAllLines($vystup, $radky); $radky.Clear() }
         if (++$n % 2000 -eq 0) { Write-Host "Projito $n z $($moje.Count)" }
-        # siroky a nepravidelny rozestup, at stranku zbytecne nezatezujeme
-        Start-Sleep -Milliseconds (Get-Random -Minimum 1500 -Maximum 2500)
+        # siroky rozestup, at stranku zbytecne nezatezujeme
+        Start-Sleep -Milliseconds (Get-Random -Minimum 3000 -Maximum 5000)
     }
     [IO.File]::AppendAllLines($vystup, $radky)
 }
@@ -54,6 +61,9 @@ function Save-Jazyky($dataDir) {
             if ($id) { $jazyky[$id] = "$j" }
         }
     }
+    # zastaveni se ulozi do dat, dalsi noci se uz neprochazi, dokud se soubor nesmaze
+    $stop = Join-Path $Slozka 'casti\jazyky-stop.txt'
+    if (Test-Path -LiteralPath $stop) { Copy-Item -LiteralPath $stop -Destination (Join-Path $dataDir 'jazyky-stop.txt') -Force }
     $soubor = Join-Path $dataDir 'jazyky.csv'
     # klany, ktere se tentokrat neprosly (vypadek casti), zustanou z minula
     $vysledek = [ordered]@{}
