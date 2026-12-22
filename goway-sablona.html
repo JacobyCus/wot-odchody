@@ -35,7 +35,7 @@
 </div>
 <div class="tabulka"><table><thead><tr id="hlava"></tr></thead><tbody id="telo"></tbody></table></div>
 <div class="strankovani" id="strankovani"><button id="zpet" type="button">‹ Předchozí</button><span id="strana"></span><button id="dal" type="button">Další ›</button></div>
-<p class="pozn">Klanů je počet různých CZ/SK klanů, ve kterých hráč dosud byl. TX, T8 a T6 jsou počty odehraných tanků daného tieru. Náhodné 30d a Ofenzívy 30d jsou přírůstky z našich denních snímků; dokud nemáme 30 dní historie, jde o kratší období (po najetí myší je vidět, za kolik dní) a pomlčka znamená, že hráč ještě nemá starší snímek. Kliknutím na záhlaví sloupce se řadí.</p>
+<p class="pozn">Klanů je počet různých CZ/SK klanů, ve kterých hráč dosud byl. TX, T8 a T6 jsou počty odehraných tanků daného tieru. Náhodné 30d, Ofenzívy 30d a Šarvátky 30d jsou přírůstky z našich denních snímků; dokud nemáme 30 dní historie, jde o kratší období (po najetí myší je vidět, za kolik dní) a pomlčka znamená, že hráč ještě nemá starší snímek. Kliknutím na záhlaví sloupce se řadí.</p>
 </div>
 <script>
 const data = /*DATA*/null;
@@ -43,7 +43,7 @@ const $ = id => document.getElementById(id);
 const role = { commander: 'Velitel', executive_officer: 'Zástupce', personnel_officer: 'Personalista', combat_officer: 'Bojový důstojník', intelligence_officer: 'Zpravodaj', recruitment_officer: 'Náborář', quartermaster: 'Zásobovač', junior_officer: 'Mladší důstojník', private: 'Voják', recruit: 'Nováček', reservist: 'Záložník' };
 const barvy = [[2900, '#c9a3e8'], [2450, '#b98bd6'], [2000, '#6fb0e8'], [1600, '#7ec8e3'],
                [1200, '#8fc25a'], [900, '#c5dc55'], [650, '#f0b33c'], [450, '#f0813c'], [0, '#f06a60']];
-const sloupce = [['jmeno', 'Nick'], ['role', 'Role'], ['bitvy', 'Bitvy'], ['winrate', 'WR %'], ['wn8', 'WN8'], ['gr', 'GR'], ['wtr', 'WTR'], ['klanu', 'Klanů'], ['n30', 'Náhodné 30d'], ['o30', 'Ofenzívy 30d'], ['posledni', 'Dní od bitvy'], ['tx', 'TX'], ['t8', 'T8'],
+const sloupce = [['jmeno', 'Nick'], ['role', 'Role'], ['bitvy', 'Bitvy'], ['winrate', 'WR %'], ['wn8', 'WN8'], ['gr', 'GR'], ['wtr', 'WTR'], ['klanu', 'Klanů'], ['n30', 'Náhodné 30d'], ['o30', 'Ofenzívy 30d'], ['s30', 'Šarvátky 30d'], ['posledni', 'Dní od bitvy'], ['tx', 'TX'], ['t8', 'T8'],
   ['t6', 'T6'], ['ofenzivy', 'Ofenzívy'], ['sx', 'Šarvátky X'], ['xp', 'Avg XP'], ['o279', '279'], ['o907', '907'], ['chf', 'CHF'], ['br', 'BR'], ['dravec', 'Drav'], ['vict', 'Vic']];
 let razeni = 'wn8', smer = -1, strana = 0;
 const NA_STRANU = 50;
@@ -60,7 +60,7 @@ function bunka(h, klic) {
     a.target = '_blank';
     a.rel = 'noreferrer';
     td.append(a);
-  } else if (klic === 'n30' || klic === 'o30') {
+  } else if (klic === 'n30' || klic === 'o30' || klic === 's30') {
     td.textContent = v == null ? '–' : v.toLocaleString('cs');
     if (v != null) td.title = 'za ' + h.d30 + ' ' + (h.d30 === 1 ? 'den' : h.d30 >= 2 && h.d30 <= 4 ? 'dny' : 'dní');
   } else if (klic === 'role') {

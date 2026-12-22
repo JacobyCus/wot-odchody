@@ -106,7 +106,6 @@ function detail(o) {
             ['ofenzívy', cislo(o.ofenzivy)], ['šarvátky X', cislo(o.sx)]]),
     prvek('h3', 'Odehrané bitvy'),
     mrizka([['7 dní', cislo(o.d7)], ['30 dní', cislo(o.d30)], ['60 dní', cislo(o.d60)]])];
-  if (o.zdroj) casti.push(prvek('div', 'Odchod převzatý z ' + o.zdroj + ' (klan jsme v tu chvíli ještě nesledovali).', 'pozn'));
   if (o.od_data && [o.d7, o.d30, o.d60].some(x => x == null)) {
     casti.push(prvek('div', 'Počty bitev sbíráme od ' + o.od_data.split('-').reverse().join('. ') + ', delší období se doplní postupně.', 'pozn'));
   }

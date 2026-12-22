@@ -91,13 +91,14 @@ function Add-Goway30($hraci, $dataDir) {
         $snimky += [pscustomobject]@{ den = $f.BaseName; mapa = $mapa }
     }
     foreach ($h in @($hraci)) {
-        $n30 = $null; $o30 = $null; $d30 = $null
+        $n30 = $null; $o30 = $null; $s30 = $null; $d30 = $null
         if ($h.PSObject.Properties['nahodne']) {
             foreach ($s in $snimky) {
                 $r = $s.mapa["$($h.account_id)"]
                 if ($r) {
                     $n30 = [int]$h.nahodne - [int]$r.nahodne
                     $o30 = [int]$h.ofenzivy - [int]$r.ofenzivy
+                    $s30 = [int]$h.sarvatky - [int]$r.sarvatky
                     $d30 = ([datetime]$script:Den - [datetime]$s.den).Days
                     break
                 }
@@ -105,6 +106,7 @@ function Add-Goway30($hraci, $dataDir) {
         }
         $h | Add-Member -NotePropertyName n30 -NotePropertyValue $n30 -Force
         $h | Add-Member -NotePropertyName o30 -NotePropertyValue $o30 -Force
+        $h | Add-Member -NotePropertyName s30 -NotePropertyValue $s30 -Force
         $h | Add-Member -NotePropertyName d30 -NotePropertyValue $d30 -Force
     }
 }
