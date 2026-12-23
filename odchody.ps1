@@ -140,6 +140,8 @@ function Set-Recent($zaznam, $c) {
             $v = if ($hodnoty[$k]) { [int]$hodnoty[$k] } else { $null }
             $zaznam | Add-Member -NotePropertyName "$k$dni" -NotePropertyValue $v -Force
         }
+        # hodnota ted pochazi z vlastniho sberu
+        $zaznam | Add-Member -NotePropertyName "tomato$dni" -NotePropertyValue $null -Force
         $i += 3
     }
 }
@@ -431,7 +433,7 @@ function Invoke-Aktualizace {
     try { $tomato = Update-Tomato $odchody $dataDir } catch { Write-Warning "Čtení z tomato.gg selhalo: $($_.Exception.Message)" }
     try { Update-Volni $hraci $dataDir $recent $tomato } catch { Write-Warning "Volné hráče se nepodařilo zpracovat: $($_.Exception.Message)" }
     foreach ($klan in $KlanyZalozky) {
-        try { Update-KlanZalozka $dataDir $klan } catch { Write-Warning "Členy $($klan.tag) se nepodařilo zpracovat: $($_.Exception.Message)" }
+        try { Update-KlanZalozka $dataDir $klan $recent $tomato } catch { Write-Warning "Členy $($klan.tag) se nepodařilo zpracovat: $($_.Exception.Message)" }
     }
 
     # odchody ulozit driv nez novy seznam clenu, aby se pri chybe neztratily

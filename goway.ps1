@@ -6,7 +6,7 @@ $KlanyZalozky = @(
 )
 
 # seznam clenu se bere pri kazde aktualizaci, statistiky se obnovuji jednou denne
-function Update-KlanZalozka($dataDir, $klan) {
+function Update-KlanZalozka($dataDir, $klan, $recent, $tomato) {
     $tag = $klan.tag; $klanId = $klan.id
     $nazevSouboru = $tag.ToLower()
     $soubor = Join-Path $dataDir "$nazevSouboru.json"
@@ -55,6 +55,11 @@ function Update-KlanZalozka($dataDir, $klan) {
     # role se bere z aktualniho seznamu clenu pri kazdem behu
     foreach ($id in @($ulozene.Keys)) {
         if ($clenove[$id]) { $ulozene[$id] | Add-Member -NotePropertyName role -NotePropertyValue $clenove[$id].role -Force }
+    }
+    # WN8 za posledni dny: z nocniho sberu, a dokud nema cele obdobi, z tomato.gg
+    foreach ($id in @($ulozene.Keys)) {
+        if ($recent.Count) { Set-Recent $ulozene[$id] $(if ($recent[$id]) { $recent[$id] } else { @($id, '', '', '', '', '', '') }) }
+        if ($tomato -and $tomato[$id]) { Set-Tomato $ulozene[$id] $tomato[$id] }
     }
     Save-Text $soubor (ConvertTo-Json -Depth 4 -Compress -InputObject $ulozene)
     $historie = Join-Path $dataDir "$nazevSouboru-historie"
