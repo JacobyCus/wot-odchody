@@ -10,6 +10,9 @@
   .strankovani button { font: inherit; font-weight: 600; color: var(--text); background: var(--pozadi); border: 1px solid var(--cara); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
   .strankovani button:disabled { opacity: .4; cursor: default; }
   /* posuvnik drzi u spodniho okraje okna, at jde tabulka posouvat do stran i uprostred seznamu */
+  /* vlastni posuvnik tabulky je schovany, zustava jen tenhle spodni */
+  .tabulka { scrollbar-width: none; }
+  .tabulka::-webkit-scrollbar { display: none; }
   .posuvnik { position: sticky; bottom: 0; z-index: 4; overflow-x: scroll; background: var(--plocha); border: 1px solid var(--cara); border-radius: 8px; }
   .posuvnik div { height: 1px; }
   .posuvnik::-webkit-scrollbar { height: 16px; }
