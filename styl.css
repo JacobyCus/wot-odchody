@@ -147,3 +147,5 @@ table.text td:first-child { position: static; }
 .dlazdice .nehraje { font-size: 11px; color: var(--tlumeny); }
 .dlazdice.spi { opacity: .5; }
 .dlazdice.spi:hover { opacity: 1; }
+.dlazdice .velke .rwn8 { display: block; margin-top: 4px; font-size: 11px; letter-spacing: 0; white-space: nowrap; }
+.wn8-hodnota .rwn8 { font-size: 11px; font-weight: 700; }

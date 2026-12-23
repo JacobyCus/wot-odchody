@@ -76,6 +76,7 @@ function detail(o) {
   wn8.style.background = barva(o.wn8);
   const zavrit = prvek('button', '✕', 'zavrit');
   zavrit.onclick = () => $('detail').close();
+  wn8.append(prvek('div', 'rWN8 ' + (o.wn30 ?? '–'), 'rwn8'));
   hlava.append(jmeno, wn8, zavrit);
 
   const historie = prvek('div', undefined, 'historie');
@@ -101,7 +102,7 @@ function detail(o) {
 
   const cislo = x => x == null ? null : x.toLocaleString('cs');
   const casti = [hlava, prvek('h3', 'Statistiky'),
-    mrizka([['bitvy', cislo(o.bitvy)], ['winrate', o.winrate == null ? null : cislo(o.winrate) + ' %'], [o.tomato30 ? 'WN8 30d (tomato.gg)' : 'WN8 30d', cislo(o.wn30)], [o.tomato60 ? 'WN8 60d (tomato.gg)' : 'WN8 60d', cislo(o.wn60)],
+    mrizka([['bitvy', cislo(o.bitvy)], ['winrate', o.winrate == null ? null : cislo(o.winrate) + ' %'], [o.tomato30 ? 'rWN8 30d (tomato.gg)' : 'rWN8 30d', cislo(o.wn30)], [o.tomato60 ? 'rWN8 60d (tomato.gg)' : 'rWN8 60d', cislo(o.wn60)],
             ['poslední bitva', o.posledni ? o.posledni.split('-').reverse().join('. ') : null], ['poškození', cislo(o.damage)], ['zničené', cislo(o.kills)], ['spotnuté', cislo(o.spotted)], ['obrana', cislo(o.defend)],
             ['ofenzívy', cislo(o.ofenzivy)], ['šarvátky X', cislo(o.sx)]]),
     prvek('h3', 'Odehrané bitvy'),
@@ -145,7 +146,9 @@ function radek(o) {
   const klanBlok = prvek('span', undefined, 'klan-blok');
   klanBlok.append(o.ikona ? obrazek(o.ikona) : prvek('span', undefined, 'znak-prazdny'), prvek('span', o.klan, 'tag'));
   const velke = prvek('span', undefined, 'velke');
-  velke.append(prvek('b', o.wn8 ?? '?'), prvek('span', 'WN8'));
+  const rwn8 = prvek('span', 'rWN8 ' + (o.wn30 == null ? '–' : o.wn30.toLocaleString('cs')), 'rwn8');
+  if (o.wn30 != null) rwn8.style.color = barva(o.wn30);
+  velke.append(prvek('b', o.wn8 ?? '?'), prvek('span', 'WN8'), rwn8);
   horni.append(klanBlok, velke);
   const dole = prvek('span', undefined, 'dole cislo');
   dole.append(prvek('span', (o.bitvy == null ? '?' : o.bitvy.toLocaleString('cs')) + ' bitev'));

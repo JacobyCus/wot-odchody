@@ -28,7 +28,7 @@ function Get-TomatoStranka($jmeno, $id) {
 # hodnoty z tomato maji prednost, dokud vlastni sber nema cele obdobi
 function Set-Tomato($zaznam, $t) {
     foreach ($dni in 30, 60) {
-        if ($null -eq $t."wn$dni" -or $zaznam."dni$dni" -ge $dni) { continue }
+        if ($null -eq $t."wn$dni" -or ($zaznam."dni$dni" -ge $dni -and -not $zaznam."tomato$dni")) { continue }
         foreach ($p in @(@("wn$dni", $t."wn$dni"), @("bitvy$dni", $t."bitvy$dni"), @("dni$dni", $dni), @("tomato$dni", $t.den))) {
             $zaznam | Add-Member -NotePropertyName $p[0] -NotePropertyValue $p[1] -Force
         }
@@ -52,7 +52,10 @@ function Update-Tomato($odchody, $dataDir) {
         if (-not $zarazeni[$id]) { $zarazeni[$id] = $true; $fronta.Add(@{ id = $id; jmeno = $o.jmeno; odchod = $o }) }
     }
     $stare = Get-Den -posunDni (-$TomatoObnova)
-    foreach ($h in @((Read-Hraci (Join-Path $dataDir 'volni.json')).Values | Where-Object { $_.bitvy -ge 500 } | Sort-Object { $tomato["$($_.account_id)"].den })) {
+    # potom clenove klanu se zalozkou a nakonec volni hraci, vzdy od nejdele nenactenych
+    $dalsi = @(foreach ($klan in $KlanyZalozky) { (Read-Hraci (Join-Path $dataDir "$($klan.tag.ToLower()).json")).Values })
+    $dalsi = @($dalsi | Sort-Object { $tomato["$($_.account_id)"].den }) + @((Read-Hraci (Join-Path $dataDir 'volni.json')).Values | Where-Object { $_.bitvy -ge 500 } | Sort-Object { $tomato["$($_.account_id)"].den })
+    foreach ($h in $dalsi) {
         $id = "$($h.account_id)"
         if (-not $zarazeni[$id] -and (-not $tomato[$id] -or $tomato[$id].den -le $stare)) { $fronta.Add(@{ id = $id; jmeno = $h.jmeno }) }
     }
