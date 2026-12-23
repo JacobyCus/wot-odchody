@@ -4,7 +4,11 @@ function Read-Klany($dataDir) {
     $mapa = [ordered]@{}
     $soubor = Join-Path $dataDir 'klany-czsk.csv'
     if (Test-Path -LiteralPath $soubor) {
-        foreach ($r in Import-Csv -LiteralPath $soubor -Delimiter ';' -Encoding UTF8) { $mapa["$($r.clan_id)"] = $r }
+        foreach ($r in Import-Csv -LiteralPath $soubor -Delimiter ';' -Encoding UTF8) {
+            # "pridano" = od kdy je klan v seznamu (od povyseni na 'ano'); prazdne = uz pred zavedenim evidence
+            if (-not $r.PSObject.Properties['pridano']) { $r | Add-Member -NotePropertyName pridano -NotePropertyValue '' }
+            $mapa["$($r.clan_id)"] = $r
+        }
     }
     return $mapa
 }
@@ -13,12 +17,12 @@ function Read-Klany($dataDir) {
 function Add-Klan($klany, $id, $tag, $nazev, $clenu, $jistota, $duvod) {
     $id = "$id"
     if ($klany.Contains($id)) {
-        if ($klany[$id].czsk -eq 'mozna' -and $jistota -eq 'ano') { $klany[$id].czsk = 'ano'; $klany[$id].duvod = $duvod; return $true }
+        if ($klany[$id].czsk -eq 'mozna' -and $jistota -eq 'ano') { $klany[$id].czsk = 'ano'; $klany[$id].duvod = $duvod; $klany[$id].pridano = Get-Den; return $true }
         return $false
     }
     # zkratku po zaniklem klanu muze prevzit novy
     foreach ($stare in @($klany.Keys | Where-Object { $klany[$_].tag -eq $tag })) { $klany.Remove($stare) }
-    $klany[$id] = [pscustomobject]@{ czsk = $jistota; tag = $tag; nazev = $nazev; clenu = $clenu; duvod = $duvod; clan_id = $id }
+    $klany[$id] = [pscustomobject]@{ czsk = $jistota; tag = $tag; nazev = $nazev; clenu = $clenu; duvod = $duvod; clan_id = $id; pridano = Get-Den }
     return $true
 }
 
@@ -96,6 +100,7 @@ function Add-KlanyZJazyka($dataDir) {
             $zkontrolovano++
             if ($jazyky -contains 'cs' -or $jazyky -contains 'sk') {
                 $k.czsk = 'ano'
+                $k.pridano = Get-Den
                 $k.duvod = 'jazyk klanu: ' + (Get-JazykPopis $jazyky)
                 $zmeneno++
             }
