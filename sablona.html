@@ -101,7 +101,7 @@ function detail(o) {
 
   const cislo = x => x == null ? null : x.toLocaleString('cs');
   const casti = [hlava, prvek('h3', 'Statistiky'),
-    mrizka([['bitvy', cislo(o.bitvy)], ['winrate', o.winrate == null ? null : cislo(o.winrate) + ' %'], ['WN8 30d', cislo(o.wn30)], ['WN8 60d', cislo(o.wn60)],
+    mrizka([['bitvy', cislo(o.bitvy)], ['winrate', o.winrate == null ? null : cislo(o.winrate) + ' %'], [o.tomato30 ? 'WN8 30d (tomato.gg)' : 'WN8 30d', cislo(o.wn30)], [o.tomato60 ? 'WN8 60d (tomato.gg)' : 'WN8 60d', cislo(o.wn60)],
             ['poslední bitva', o.posledni ? o.posledni.split('-').reverse().join('. ') : null], ['poškození', cislo(o.damage)], ['zničené', cislo(o.kills)], ['spotnuté', cislo(o.spotted)], ['obrana', cislo(o.defend)],
             ['ofenzívy', cislo(o.ofenzivy)], ['šarvátky X', cislo(o.sx)]]),
     prvek('h3', 'Odehrané bitvy'),

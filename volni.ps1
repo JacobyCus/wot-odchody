@@ -35,7 +35,7 @@ function Get-Garaz($odehrane, $tanky) {
 }
 
 # statistiky se obnovuji jednou denne
-function Update-Volni($hraci, $dataDir, $recent) {
+function Update-Volni($hraci, $dataDir, $recent, $tomato) {
     $soubor = Join-Path $dataDir 'volni.json'
     $volni = Read-Hraci $soubor
     $ids = @($hraci.Keys | Where-Object { -not $hraci[$_].clan_id })
@@ -81,6 +81,7 @@ function Update-Volni($hraci, $dataDir, $recent) {
     if ($recent.Count) {
         foreach ($id in @($volni.Keys)) { Set-Recent $volni[$id] $(if ($recent[$id]) { $recent[$id] } else { @($id, '', '', '', '', '', '') }) }
     }
+    foreach ($id in @($volni.Keys)) { if ($tomato -and $tomato[$id]) { Set-Tomato $volni[$id] $tomato[$id] } }
     Save-Text $soubor (ConvertTo-Json -Depth 4 -Compress -InputObject $volni)
     # na strance jen hraci s aspon 500 bitvami (data se sbiraji dal pro vsechny)
     Write-Nabor @($volni.Values | Where-Object { $_.bitvy -ge 500 }) (Join-Path $dataDir 'bitvy')

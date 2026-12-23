@@ -10,6 +10,7 @@ $Wn8Url = 'https://static.modxvm.com/wn8-data-exp/json/wg/wn8exp.json'   # prube
 
 . (Join-Path $PSScriptRoot 'detail.ps1')
 . (Join-Path $PSScriptRoot 'volni.ps1')
+. (Join-Path $PSScriptRoot 'tomato.ps1')
 . (Join-Path $PSScriptRoot 'goway.ps1')
 . (Join-Path $PSScriptRoot 'klany.ps1')
 . (Join-Path $PSScriptRoot 'prezdivky.ps1')
@@ -425,7 +426,9 @@ function Invoke-Aktualizace {
     foreach ($o in @($odchody | Where-Object { $_ -and $_.datum -ge $vcera -and $null -eq $_.wn30 })) {
         if ($recent["$($o.account_id)"]) { Set-Recent $o $recent["$($o.account_id)"] }
     }
-    try { Update-Volni $hraci $dataDir $recent } catch { Write-Warning "Volné hráče se nepodařilo zpracovat: $($_.Exception.Message)" }
+    $tomato = @{}
+    try { $tomato = Update-Tomato $odchody $dataDir } catch { Write-Warning "Čtení z tomato.gg selhalo: $($_.Exception.Message)" }
+    try { Update-Volni $hraci $dataDir $recent $tomato } catch { Write-Warning "Volné hráče se nepodařilo zpracovat: $($_.Exception.Message)" }
     foreach ($klan in $KlanyZalozky) {
         try { Update-KlanZalozka $dataDir $klan } catch { Write-Warning "Členy $($klan.tag) se nepodařilo zpracovat: $($_.Exception.Message)" }
     }
