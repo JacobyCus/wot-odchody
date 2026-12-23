@@ -83,7 +83,7 @@ function Save-Jazyky($dataDir) {
     $klany = Read-Klany $dataDir
     $povyseno = 0
     foreach ($k in @($klany.Values | Where-Object { $_.czsk -eq 'mozna' })) {
-        if ($vysledek.Contains("$($k.clan_id)")) { $k.czsk = 'ano'; $k.duvod = 'jazyk klanu: ' + $vysledek["$($k.clan_id)"].jazyky; $povyseno++ }
+        if ($vysledek.Contains("$($k.clan_id)")) { $k.czsk = 'ano'; $k.pridano = Get-Den; $k.duvod = 'jazyk klanu: ' + $vysledek["$($k.clan_id)"].jazyky; $povyseno++ }
     }
     if ($povyseno) { Save-Klany $klany $dataDir }
     Write-Host "Projito klanů: $($jazyky.Count), s češtinou či slovenštinou: $($vysledek.Count), návrhů povýšeno: $povyseno"

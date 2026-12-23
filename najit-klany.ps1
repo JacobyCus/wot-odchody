@@ -36,7 +36,7 @@ function Find-CzSkKlany($minimum) {
             if (-not $k) { continue }
             $v = Test-CzSk $k.tag $k.name "$($k.motto) $($k.description)"
             if ($v) {
-                $nalezene += [pscustomobject]@{ czsk = $v[0]; tag = $k.tag; nazev = $k.name; clenu = $k.members_count; duvod = $v[1]; clan_id = $k.clan_id }
+                $nalezene += [pscustomobject]@{ czsk = $v[0]; tag = $k.tag; nazev = $k.name; clenu = $k.members_count; duvod = $v[1]; clan_id = $k.clan_id; pridano = '' }
             }
         }
         if (($i / 100) % 25 -eq 0) { Write-Host "Popisky: $i z $($ids.Count), nalezeno $($nalezene.Count)" }
@@ -48,8 +48,12 @@ function Find-CzSkKlany($minimum) {
     # klany uz jednou potvrzene jako CZ/SK zustanou potvrzene
     if (Test-Path -LiteralPath $soubor) {
         $drive = @{}
-        Import-Csv -LiteralPath $soubor -Delimiter ';' -Encoding UTF8 | Where-Object { $_.czsk -eq 'ano' } | ForEach-Object { $drive[$_.clan_id] = $true }
-        foreach ($n in $nalezene) { if ($drive["$($n.clan_id)"]) { $n.czsk = 'ano' } }
+        Import-Csv -LiteralPath $soubor -Delimiter ';' -Encoding UTF8 | ForEach-Object { $drive[$_.clan_id] = $_ }
+        foreach ($n in $nalezene) {
+            $d = $drive["$($n.clan_id)"]
+            if ($d.czsk -eq 'ano') { $n.czsk = 'ano' }
+            $n.pridano = if ($d -and $d.czsk -eq $n.czsk) { "$($d.pridano)" } else { Get-Den }
+        }
     }
     $nalezene | Sort-Object czsk, tag | Export-Csv -LiteralPath $soubor -Delimiter ';' -Encoding UTF8 -NoTypeInformation
     $jiste = @($nalezene | Where-Object { $_.czsk -eq 'ano' }).Count
