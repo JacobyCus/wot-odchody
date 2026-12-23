@@ -103,13 +103,43 @@ function Get-Wn8Hrac($id, $exp) {
     if ($eDmg -le 0 -or $bezTabulky -ge $s.battles) { return $null }
     # bitvy na tancich bez ocekavanych hodnot se z uctu odectou pomerne
     $q = ($s.battles - $bezTabulky) / [double]$s.battles
-    $rD = [Math]::Max(0.0, ($s.damage_dealt * $q / $eDmg - 0.22) / 0.78)
-    $rW = [Math]::Max(0.0, ($s.wins * $q / $eWin - 0.71) / 0.29)
-    $rF = [Math]::Max(0.0, [Math]::Min($rD + 0.2, ($s.frags * $q / $eFrag - 0.12) / 0.88))
-    $rS = [Math]::Max(0.0, [Math]::Min($rD + 0.1, ($s.spotted * $q / $eSpot - 0.38) / 0.62))
-    $rO = [Math]::Max(0.0, [Math]::Min($rD + 0.1, ($s.dropped_capture_points * $q / $eDef - 0.10) / 0.90))
+    return Get-Wn8ZeSouctu ($s.damage_dealt * $q / $eDmg) ($s.spotted * $q / $eSpot) ($s.frags * $q / $eFrag) ($s.dropped_capture_points * $q / $eDef) ($s.wins * $q / $eWin)
+}
+
+# vzorec WN8 z pomeru skutecnych a ocekavanych hodnot
+function Get-Wn8ZeSouctu($dmg, $spot, $frag, $def, $win) {
+    $rD = [Math]::Max(0.0, ($dmg - 0.22) / 0.78)
+    $rW = [Math]::Max(0.0, ($win - 0.71) / 0.29)
+    $rF = [Math]::Max(0.0, [Math]::Min($rD + 0.2, ($frag - 0.12) / 0.88))
+    $rS = [Math]::Max(0.0, [Math]::Min($rD + 0.1, ($spot - 0.38) / 0.62))
+    $rO = [Math]::Max(0.0, [Math]::Min($rD + 0.1, ($def - 0.10) / 0.90))
     $wn8 = 980 * $rD + 210 * $rD * $rF + 155 * $rF * $rS + 75 * $rO * $rF + 145 * [Math]::Min(1.8, $rW)
     return [int][Math]::Round($wn8)
+}
+
+# WN8 za posledni dny, ktere jednou denne pocita sber.ps1 (vetev "recent"): id hrace -> pole
+function Get-Recent {
+    $repo = if ($env:GITHUB_REPOSITORY) { $env:GITHUB_REPOSITORY } else { 'JacobyCus/wot-odchody' }
+    $soubor = Join-Path ([IO.Path]::GetTempPath()) 'wot-recent.csv.gz'
+    $mapa = @{}
+    try {
+        Invoke-WebRequest -Uri "https://raw.githubusercontent.com/$repo/recent/vysledky.csv.gz" -OutFile $soubor -UseBasicParsing -TimeoutSec 60
+        $cteni = New-Object IO.StreamReader(New-Object IO.Compression.GZipStream([IO.File]::OpenRead($soubor), [IO.Compression.CompressionMode]::Decompress))
+        try { while ($null -ne ($r = $cteni.ReadLine())) { $c = $r.Split(';'); $mapa[$c[0]] = $c } } finally { $cteni.Dispose() }
+    } catch { Write-Warning "WN8 za poslední dny zatím není k dispozici: $($_.Exception.Message)" }
+    return $mapa
+}
+
+function Set-Recent($zaznam, $c) {
+    $i = 1
+    foreach ($dni in 30, 60) {
+        $hodnoty = @{ wn = $c[$i]; bitvy = $c[$i + 1]; dni = $c[$i + 2] }
+        foreach ($k in $hodnoty.Keys) {
+            $v = if ($hodnoty[$k]) { [int]$hodnoty[$k] } else { $null }
+            $zaznam | Add-Member -NotePropertyName "$k$dni" -NotePropertyValue $v -Force
+        }
+        $i += 3
+    }
 }
 
 # datum posledni bitvy u vsech odchodu (po 100 hracich najednou)
@@ -389,7 +419,13 @@ function Invoke-Aktualizace {
     try { Add-Detail $odchody } catch { Write-Warning "Detaily hráčů se nepodařilo načíst: $($_.Exception.Message)" }
     try { Update-Posledni $odchody } catch { Write-Warning "Datum poslední bitvy se nepodařilo načíst: $($_.Exception.Message)" }
     Add-Aktivita $odchody $slozkaBitev
-    try { Update-Volni $hraci $dataDir } catch { Write-Warning "Volné hráče se nepodařilo zpracovat: $($_.Exception.Message)" }
+    $recent = Get-Recent
+    # u odchodu se hodnota zapise jen jednou, ve stavu pri odchodu (ne pozdejsi)
+    $vcera = Get-Den -posunDni -1
+    foreach ($o in @($odchody | Where-Object { $_ -and $_.datum -ge $vcera -and $null -eq $_.wn30 })) {
+        if ($recent["$($o.account_id)"]) { Set-Recent $o $recent["$($o.account_id)"] }
+    }
+    try { Update-Volni $hraci $dataDir $recent } catch { Write-Warning "Volné hráče se nepodařilo zpracovat: $($_.Exception.Message)" }
     foreach ($klan in $KlanyZalozky) {
         try { Update-KlanZalozka $dataDir $klan } catch { Write-Warning "Členy $($klan.tag) se nepodařilo zpracovat: $($_.Exception.Message)" }
     }
