@@ -76,7 +76,7 @@ function bunka(h, klic) {
     if (v != null) {
       const dni = h[klic === 'wn30' ? 'dni30' : 'dni60'];
       td.style.color = barvy.find(b => v >= b[0])[1];
-      td.title = 'za ' + dni + ' ' + (dni === 1 ? 'den' : dni < 5 ? 'dny' : 'dní') + ', bitev: ' + h[klic === 'wn30' ? 'bitvy30' : 'bitvy60'];
+      td.title = 'za ' + dni + ' ' + (dni === 1 ? 'den' : dni < 5 ? 'dny' : 'dní') + ', bitev: ' + h[klic === 'wn30' ? 'bitvy30' : 'bitvy60'] + (h[klic === 'wn30' ? 'tomato30' : 'tomato60'] ? ' (tomato.gg, stav ' + h[klic === 'wn30' ? 'tomato30' : 'tomato60'] + ')' : '');
     }
   } else if (typeof v === 'boolean') {
     td.textContent = v ? '✓' : '–';

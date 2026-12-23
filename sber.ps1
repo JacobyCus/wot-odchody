@@ -65,13 +65,13 @@ function Get-ZPrirustku($radky, $dni) {
 }
 
 # zpracuje jednu cast hracu; vraci radky vysledku
-function Update-Cast($ids, $cislo, $slozka, $exp) {
+function Update-Cast($ids, $cislo, $cil, $exp) {
     $xx = '{0:d2}' -f $cislo
     $stav = @{}
-    foreach ($r in Read-Gz (Join-Path $slozka "stav-$xx.gz")) { $stav[$r.Split(';')[0]] = $r }
+    foreach ($r in Read-Gz (Join-Path $cil "stav-$xx.gz")) { $stav[$r.Split(';')[0]] = $r }
     $mez = Get-Den -posunDni -60
     $prirustky = @{}
-    foreach ($r in Read-Gz (Join-Path $slozka "prirustky-$xx.gz")) {
+    foreach ($r in Read-Gz (Join-Path $cil "prirustky-$xx.gz")) {
         $den, $id = $r.Split(';')[0, 1]
         if ($den -le $mez) { continue }
         if (-not $prirustky[$id]) { $prirustky[$id] = New-Object Collections.Generic.List[string] }
@@ -113,8 +113,8 @@ function Update-Cast($ids, $cislo, $slozka, $exp) {
         }
     }
 
-    Save-Gz (Join-Path $slozka "stav-$xx.gz") $stav.Values
-    Save-Gz (Join-Path $slozka "prirustky-$xx.gz") @($prirustky.Values | ForEach-Object { $_ })
+    Save-Gz (Join-Path $cil "stav-$xx.gz") $stav.Values
+    Save-Gz (Join-Path $cil "prirustky-$xx.gz") @($prirustky.Values | ForEach-Object { $_ })
 
     Write-Host "Část $($cislo + 1)/${Casti}: hráčů $($ids.Count), hrálo od minula $($zmenene.Count)"
     foreach ($id in $prirustky.Keys) {
@@ -131,8 +131,9 @@ function Update-Cast($ids, $cislo, $slozka, $exp) {
     }
 }
 
-function Invoke-Sber($dataDir, $slozka) {
-    New-Item -ItemType Directory -Force $slozka | Out-Null
+# $cil se nesmi jmenovat $slozka: to je slozka programu, kterou pouziva odchody.ps1
+function Invoke-Sber($dataDir, $cil) {
+    New-Item -ItemType Directory -Force $cil | Out-Null
     $script:Den = Get-Den
     $exp = Get-ExpHodnoty
     if (-not $exp.Count) { throw 'Chybí tabulka očekávaných hodnot.' }
@@ -148,9 +149,9 @@ function Invoke-Sber($dataDir, $slozka) {
     Write-Host "Sledovaných hráčů: $($vsichni.Count)"
     $vysledky = New-Object Collections.Generic.List[string]
     for ($c = 0; $c -lt $Casti; $c++) {
-        foreach ($r in Update-Cast @($rozdeleni[$c] | Where-Object { $_ }) $c $slozka $exp) { $vysledky.Add($r) }
+        foreach ($r in Update-Cast @($rozdeleni[$c] | Where-Object { $_ }) $c $cil $exp) { $vysledky.Add($r) }
     }
-    Save-Gz (Join-Path $slozka 'vysledky.csv.gz') $vysledky
+    Save-Gz (Join-Path $cil 'vysledky.csv.gz') $vysledky
     Write-Host "Hotovo. Hráčů s WN8 za poslední dny: $($vysledky.Count)"
 }
 
