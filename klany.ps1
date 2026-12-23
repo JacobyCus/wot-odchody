@@ -5,8 +5,8 @@ function Read-Klany($dataDir) {
     $soubor = Join-Path $dataDir 'klany-czsk.csv'
     if (Test-Path -LiteralPath $soubor) {
         foreach ($r in Import-Csv -LiteralPath $soubor -Delimiter ';' -Encoding UTF8) {
-            # "pridano" = od kdy je klan v seznamu (od povyseni na 'ano'); prazdne = uz pred zavedenim evidence
-            if (-not $r.PSObject.Properties['pridano']) { $r | Add-Member -NotePropertyName pridano -NotePropertyValue '' }
+            # "pridano" = od kdy je klan v seznamu (od povyseni na 'ano'); klany z doby pred evidenci maji 23. 12. 2026
+            if (-not $r.pridano) { $r | Add-Member -NotePropertyName pridano -NotePropertyValue '2026-12-23' -Force }
             $mapa["$($r.clan_id)"] = $r
         }
     }
