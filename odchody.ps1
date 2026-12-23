@@ -57,7 +57,8 @@ function Get-Api($metoda, $parametry) {
         }
         $odpoved = [Text.Encoding]::UTF8.GetString($http.RawContentStream.ToArray()) | ConvertFrom-Json
         if ($odpoved.status -eq 'ok') { return $odpoved.data }
-        if ($odpoved.error.message -ne 'REQUEST_LIMIT_EXCEEDED') { break }
+        # obe chyby jsou docasne
+        if ($odpoved.error.message -notin 'REQUEST_LIMIT_EXCEEDED', 'SOURCE_NOT_AVAILABLE') { break }
         Start-Sleep -Seconds $pokus
     }
     throw "Wargaming API ($metoda): $($odpoved.error.message)"
