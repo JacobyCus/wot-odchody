@@ -64,6 +64,19 @@ function Get-ZPrirustku($radky, $dni) {
     return @{ bitvy = $bitvy; wn8 = (Get-Wn8ZeSouctu @pomery) }
 }
 
+# dlouhy sber nesmi spadnout na kratkem vypadku API; davka, ktera neprojde ani potreti, se dozene dalsi den
+function Get-ApiSber($metoda, $parametry) {
+    for ($pokus = 1; $pokus -le 3; $pokus++) {
+        try { $data = Get-Api $metoda $parametry; $script:Selhani = 0; return $data }
+        catch {
+            Write-Warning "Dotaz $metoda selhal ($pokus. pokus): $($_.Exception.Message)"
+            if ($pokus -lt 3) { Start-Sleep -Seconds (30 * $pokus) }
+        }
+    }
+    if (++$script:Selhani -ge 10) { throw 'Wargaming API opakovaně neodpovídá, sběr končí.' }
+    return $null
+}
+
 # zpracuje jednu cast hracu; vraci radky vysledku
 function Update-Cast($ids, $cislo, $cil, $exp) {
     $xx = '{0:d2}' -f $cislo
@@ -82,7 +95,8 @@ function Update-Cast($ids, $cislo, $cil, $exp) {
     $ucty = @{}
     for ($i = 0; $i -lt $ids.Count; $i += 100) {
         $davka = $ids[$i..([Math]::Min($i + 99, $ids.Count - 1))] -join ','
-        $data = Get-Api 'wot/account/info' @{ account_id = $davka; fields = 'statistics.all.battles,statistics.all.damage_dealt,statistics.all.spotted,statistics.all.frags,statistics.all.dropped_capture_points,statistics.all.wins' }
+        $data = Get-ApiSber 'wot/account/info' @{ account_id = $davka; fields = 'statistics.all.battles,statistics.all.damage_dealt,statistics.all.spotted,statistics.all.frags,statistics.all.dropped_capture_points,statistics.all.wins' }
+        if (-not $data) { continue }
         foreach ($p in $data.PSObject.Properties) {
             if (-not $p.Value -or -not $p.Value.statistics.all.battles) { continue }
             $s = $p.Value.statistics.all
@@ -94,7 +108,8 @@ function Update-Cast($ids, $cislo, $cil, $exp) {
 
     for ($i = 0; $i -lt $zmenene.Count; $i += 100) {
         $davka = @($zmenene[$i..([Math]::Min($i + 99, $zmenene.Count - 1))])
-        $data = Get-Api 'wot/account/tanks' @{ account_id = ($davka -join ','); fields = 'tank_id,statistics.battles' }
+        $data = Get-ApiSber 'wot/account/tanks' @{ account_id = ($davka -join ','); fields = 'tank_id,statistics.battles' }
+        if (-not $data) { continue }
         foreach ($id in $davka) {
             $tanky = @($data.$id | Where-Object { $_ })
             if (-not $tanky.Count) { continue }

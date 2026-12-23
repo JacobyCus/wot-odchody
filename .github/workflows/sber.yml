@@ -42,6 +42,8 @@ jobs:
           .\sber.ps1
       # vetev ma vzdy jen jeden commit
       - name: Ulozit
+        # i po chybe ulozit hotove casti
+        if: ${{ !cancelled() }}
         shell: bash
         working-directory: recent
         run: |
