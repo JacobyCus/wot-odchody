@@ -50,7 +50,9 @@ const sloupce = [['jmeno', 'Nick'], ['bitvy', 'Bitvy'], ['winrate', 'WR %'], ['w
 let razeni = 'wn8', smer = -1, strana = 0;
 const NA_STRANU = 50;
 
-function dniOdBitvy(h) { return h.posledni ? Math.max(0, Math.round((Date.now() - new Date(h.posledni)) / 864e5)) : null; }
+// den trva od 6:00 do 6:00 ceskeho casu
+const dnesniDen = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' }).format(new Date(Date.now() - 6 * 36e5));
+function dniOdBitvy(h) { return h.posledni ? Math.max(0, Math.round((new Date(dnesniDen) - new Date(h.posledni)) / 864e5)) : null; }
 
 function bunka(h, klic) {
   const td = document.createElement('td');

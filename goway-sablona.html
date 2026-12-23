@@ -58,7 +58,9 @@ const sloupce = [['jmeno', 'Nick'], ['role', 'Role'], ['bitvy', 'Bitvy'], ['winr
   ['t6', 'T6'], ['ofenzivy', 'Ofenzívy'], ['sx', 'Šarvátky X'], ['xp', 'Avg XP'], ['o279', '279'], ['o907', '907'], ['chf', 'CHF'], ['br', 'BR'], ['dravec', 'Drav'], ['vict', 'Vic']];
 let razeni = 'wn8', smer = -1;
 
-function dniOdBitvy(h) { return h.posledni ? Math.max(0, Math.round((Date.now() - new Date(h.posledni)) / 864e5)) : null; }
+// den trva od 6:00 do 6:00 ceskeho casu
+const dnesniDen = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' }).format(new Date(Date.now() - 6 * 36e5));
+function dniOdBitvy(h) { return h.posledni ? Math.max(0, Math.round((new Date(dnesniDen) - new Date(h.posledni)) / 864e5)) : null; }
 
 function bunka(h, klic) {
   const td = document.createElement('td');

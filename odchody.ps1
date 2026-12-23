@@ -16,6 +16,9 @@ $Wn8Url = 'https://static.modxvm.com/wn8-data-exp/json/wg/wn8exp.json'   # prube
 
 # ---------- pomocne funkce ----------
 
+# den na webu trva od 6:00 do 6:00 (cesky cas) a patri k datu, kdy zacal; bez parametru vrati dnesni den
+function Get-Den($cas = (Get-Date), $posunDni = 0) { return $cas.AddHours(-6).AddDays($posunDni).ToString('yyyy-MM-dd') }
+
 function Read-Nastaveni($cesta) {
     $n = @{ klic = ''; klany = @() }
     foreach ($radek in Get-Content -LiteralPath $cesta -Encoding UTF8) {
@@ -120,7 +123,7 @@ function Update-Posledni($odchody) {
         $data = Get-Api 'wot/account/info' @{ account_id = $davka; fields = 'last_battle_time,statistics.stronghold_defense.battles' }
         foreach ($p in $data.PSObject.Properties) {
             if (-not $p.Value) { continue }
-            if ($p.Value.last_battle_time) { $cas[$p.Name] = [DateTimeOffset]::FromUnixTimeSeconds([long]$p.Value.last_battle_time).ToString('yyyy-MM-dd') }
+            if ($p.Value.last_battle_time) { $cas[$p.Name] = Get-Den ([DateTimeOffset]::FromUnixTimeSeconds([long]$p.Value.last_battle_time).LocalDateTime) }
             if ($null -ne $p.Value.statistics.stronghold_defense.battles) { $ofenzivy[$p.Name] = [int]$p.Value.statistics.stronghold_defense.battles }
         }
     }
@@ -154,7 +157,7 @@ function Show-ChybejiciOdchody($stav, $odchody, $odesli) {
     $hraci = Invoke-RestMethod 'https://fpcstat.cz/api/odchody/players' -TimeoutSec 60 -UserAgent 'wot-odchody'
     $podleId = @{}
     foreach ($tag in @($stav.Keys)) { $podleId["$($stav[$tag].clan_id)"] = $tag }
-    $mez = (Get-Date).AddDays(-2).ToString('yyyy-MM-dd')
+    $mez = Get-Den -posunDni -2
     $zname = @{}
     foreach ($o in @($odchody | Where-Object { $_ -and $_.datum -ge $mez -and -not $_.zdroj })) { $zname["$($o.account_id)|$($o.klan)"] = $true }
     foreach ($o in @($odesli)) { $zname["$($o.account_id)|$($o.klan)"] = $true }
@@ -240,7 +243,7 @@ function Invoke-Aktualizace {
     if ($nastaveni.klic -notmatch '^[0-9a-fA-F]{16,}$') { throw 'V souboru nastaveni.txt chybí API klíč (řádek klic=).' }
     if (-not $nastaveni.klany.Count) { throw 'V souboru nastaveni.txt chybí zkratky klanů (řádek klany=).' }
     $script:Klic = $nastaveni.klic
-    $script:Den = Get-Date -Format 'yyyy-MM-dd'
+    $script:Den = Get-Den
 
     $dataDir = Join-Path $Slozka 'data'
     New-Item -ItemType Directory -Force $dataDir | Out-Null
@@ -287,7 +290,7 @@ function Invoke-Aktualizace {
     }
 
     # datum se bere az ted, kdy jsou seznamy clenu stazene; beh, ktery zacal tesne pred pulnoci, tak nezapise odchody ke starsimu dni
-    $script:Den = Get-Date -Format 'yyyy-MM-dd'
+    $script:Den = Get-Den
     $odesli = @()
     $sledovane = @()
     foreach ($tag in @($idKlanu.Keys)) {
