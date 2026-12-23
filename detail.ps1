@@ -27,10 +27,10 @@ function Save-Bitvy($ids, $slozkaBitev) {
             }
         }
     }
-    Save-Text (Join-Path $slozkaBitev "$(Get-Date -Format 'yyyy-MM-dd').csv") ($radky -join "`n")
+    Save-Text (Join-Path $slozkaBitev "$(Get-Den).csv") ($radky -join "`n")
     Save-Text $prezdivkySoubor (ConvertTo-Json -Depth 3 -Compress -InputObject $prezdivky)
     # starsi nez 70 dni uz potreba nejsou
-    $mez = (Get-Date).AddDays(-70).ToString('yyyy-MM-dd')
+    $mez = Get-Den -posunDni -70
     Get-ChildItem -LiteralPath $slozkaBitev -Filter '????-??-??.csv' | Where-Object { $_.BaseName -lt $mez } | Remove-Item
 }
 
@@ -51,10 +51,10 @@ function Add-Aktivita($odchody, $slozkaBitev, $intervaly = @(7, 30, 60)) {
     $prezdivky = Read-Hraci (Join-Path (Split-Path $slozkaBitev) 'prezdivky.json')
     $obdobi = @{}
     foreach ($dni in $intervaly) {
-        $mez = (Get-Date).AddDays(-$dni).ToString('yyyy-MM-dd')
+        $mez = Get-Den -posunDni (-$dni)
         $stary = @($soubory | Where-Object { $_.BaseName -le $mez })
         # o vic nez par dni starsi soubor by obdobi zkreslil
-        if ($stary.Count -and $stary[-1].BaseName -ge (Get-Date).AddDays(-$dni - 3).ToString('yyyy-MM-dd')) {
+        if ($stary.Count -and $stary[-1].BaseName -ge (Get-Den -posunDni (-$dni - 3))) {
             $obdobi[$dni] = Read-Bitvy $stary[-1].FullName
         }
     }

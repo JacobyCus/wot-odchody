@@ -41,7 +41,7 @@ function Update-KlanZalozka($dataDir, $klan) {
                 $ulozene[$id] = [pscustomobject]@{
                     den = $script:Den; account_id = [long]$id; jmeno = $u.nickname; bitvy = $s.battles
                     winrate = [Math]::Round(100.0 * $s.wins / $s.battles, 2); wn8 = (Get-Wn8Hrac $id $exp); wn8v = 6
-                    posledni = [DateTimeOffset]::FromUnixTimeSeconds([long]$u.last_battle_time).ToString('yyyy-MM-dd')
+                    posledni = (Get-Den ([DateTimeOffset]::FromUnixTimeSeconds([long]$u.last_battle_time).LocalDateTime))
                     gr = $u.global_rating; wtr = $wtr[$id]; xp = $s.battle_avg_xp; tx = $g.tx; t8 = $g.t8; t6 = $g.t6
                     o279 = $g.o279; o907 = $g.o907; chf = $g.chf; garazv = 3
                     klanu = $pocetKlanu; ofenzivy = [int]$u.statistics.stronghold_defense.battles
@@ -84,13 +84,13 @@ function Save-KlanSnimek($hraci, $slozka) {
     }
     Save-Text $cesta ($radky -join "`n")
     # starsi nez pul roku se maze
-    $mez = (Get-Date).AddDays(-180).ToString('yyyy-MM-dd')
+    $mez = Get-Den -posunDni -180
     Get-ChildItem -LiteralPath $slozka -Filter '*.csv' | Where-Object { $_.BaseName -lt $mez } | Remove-Item -Force
 }
 
 # prirustky za poslednich 30 dni: porovnani se nejstarsim snimkem v okne (kdo v nem je); dokud historie nema 30 dni, jde o kratsi obdobi
 function Add-Klan30($hraci, $slozka) {
-    $mez = (Get-Date).AddDays(-30).ToString('yyyy-MM-dd')
+    $mez = Get-Den -posunDni -30
     $snimky = @()
     foreach ($f in @(Get-ChildItem -LiteralPath $slozka -Filter '*.csv' -ErrorAction SilentlyContinue | Where-Object { $_.BaseName -ge $mez -and $_.BaseName -lt $script:Den } | Sort-Object BaseName)) {
         $mapa = @{}

@@ -68,7 +68,7 @@ function Update-Volni($hraci, $dataDir) {
                 $volni[$id] = [pscustomobject]@{
                     den = $script:Den; account_id = [long]$id; jmeno = $u.nickname; bitvy = $s.battles
                     winrate = [Math]::Round(100.0 * $s.wins / $s.battles, 2); wn8 = (Get-Wn8Hrac $id $exp); wn8v = 6
-                    posledni = [DateTimeOffset]::FromUnixTimeSeconds([long]$u.last_battle_time).ToString('yyyy-MM-dd')
+                    posledni = (Get-Den ([DateTimeOffset]::FromUnixTimeSeconds([long]$u.last_battle_time).LocalDateTime))
                     gr = $u.global_rating; wtr = $wtr[$id]; xp = $s.battle_avg_xp; tx = $g.tx; t8 = $g.t8; t6 = $g.t6
                     o279 = $g.o279; o907 = $g.o907; chf = $g.chf; garazv = 3
                     klanu = $pocetKlanu; ofenzivy = [int]$u.statistics.stronghold_defense.battles
