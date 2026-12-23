@@ -38,14 +38,14 @@
 </div>
 <div class="tabulka"><table><thead><tr id="hlava"></tr></thead><tbody id="telo"></tbody></table></div>
 <div class="strankovani" id="strankovani"><button id="zpet" type="button">‹ Předchozí</button><span id="strana"></span><button id="dal" type="button">Další ›</button></div>
-<p class="pozn">Klanů je počet různých CZ/SK klanů, ve kterých hráč dosud byl. TX, T8 a T6 jsou počty odehraných tanků daného tieru. Kliknutím na záhlaví sloupce se řadí.</p>
+<p class="pozn">Klanů je počet různých CZ/SK klanů, ve kterých hráč dosud byl. TX, T8 a T6 jsou počty odehraných tanků daného tieru. WN8 30d a 60d počítáme z vlastních denních snímků (od prosince 2026). Dokud nemáme dost dlouhou historii, jde o kratší období (po najetí myší je vidět, za kolik dní a bitev); sloupec 60d se začne plnit, až budeme mít víc než 30 dní. Pomlčka znamená, že hráč v tom období nehrál nebo ještě nemá starší snímek. Kliknutím na záhlaví sloupce se řadí.</p>
 </div>
 <script>
 const data = /*DATA*/null;
 const $ = id => document.getElementById(id);
 const barvy = [[2900, '#c9a3e8'], [2450, '#b98bd6'], [2000, '#6fb0e8'], [1600, '#7ec8e3'],
                [1200, '#8fc25a'], [900, '#c5dc55'], [650, '#f0b33c'], [450, '#f0813c'], [0, '#f06a60']];
-const sloupce = [['jmeno', 'Nick'], ['bitvy', 'Bitvy'], ['winrate', 'WR %'], ['wn8', 'WN8'], ['gr', 'GR'], ['wtr', 'WTR'], ['klanu', 'Klanů'], ['posledni', 'Dní od bitvy'], ['tx', 'TX'], ['t8', 'T8'],
+const sloupce = [['jmeno', 'Nick'], ['bitvy', 'Bitvy'], ['winrate', 'WR %'], ['wn8', 'WN8'], ['wn30', 'WN8 30d'], ['wn60', 'WN8 60d'], ['gr', 'GR'], ['wtr', 'WTR'], ['klanu', 'Klanů'], ['posledni', 'Dní od bitvy'], ['tx', 'TX'], ['t8', 'T8'],
   ['t6', 'T6'], ['ofenzivy', 'Ofenzívy'], ['sx', 'Šarvátky X'], ['xp', 'Avg XP'], ['o279', '279'], ['o907', '907'], ['chf', 'CHF'], ['br', 'BR'], ['dravec', 'Drav'], ['vict', 'Vic']];
 let razeni = 'wn8', smer = -1, strana = 0;
 const NA_STRANU = 50;
@@ -70,6 +70,13 @@ function bunka(h, klic) {
     if (v) {
       td.title = v.split('-').reverse().join('. ');
       if (dni > 30) td.style.color = '#f06a60'; else if (dni > 7) td.style.color = '#f0b33c';
+    }
+  } else if (klic === 'wn30' || klic === 'wn60') {
+    td.textContent = v == null ? '–' : v.toLocaleString('cs');
+    if (v != null) {
+      const dni = h[klic === 'wn30' ? 'dni30' : 'dni60'];
+      td.style.color = barvy.find(b => v >= b[0])[1];
+      td.title = 'za ' + dni + ' ' + (dni === 1 ? 'den' : dni < 5 ? 'dny' : 'dní') + ', bitev: ' + h[klic === 'wn30' ? 'bitvy30' : 'bitvy60'];
     }
   } else if (typeof v === 'boolean') {
     td.textContent = v ? '✓' : '–';

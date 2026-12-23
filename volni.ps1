@@ -35,7 +35,7 @@ function Get-Garaz($odehrane, $tanky) {
 }
 
 # statistiky se obnovuji jednou denne
-function Update-Volni($hraci, $dataDir) {
+function Update-Volni($hraci, $dataDir, $recent) {
     $soubor = Join-Path $dataDir 'volni.json'
     $volni = Read-Hraci $soubor
     $ids = @($hraci.Keys | Where-Object { -not $hraci[$_].clan_id })
@@ -76,6 +76,10 @@ function Update-Volni($hraci, $dataDir) {
                 }
             } catch { Write-Warning "Volný hráč $id se nepodařilo načíst: $($_.Exception.Message)" }
         }
+    }
+    # WN8 za posledni dny se prepise pri kazdem behu z nocniho sberu
+    if ($recent.Count) {
+        foreach ($id in @($volni.Keys)) { Set-Recent $volni[$id] $(if ($recent[$id]) { $recent[$id] } else { @($id, '', '', '', '', '', '') }) }
     }
     Save-Text $soubor (ConvertTo-Json -Depth 4 -Compress -InputObject $volni)
     # na strance jen hraci s aspon 500 bitvami (data se sbiraji dal pro vsechny)

@@ -1,0 +1,54 @@
+name: WN8 za posledni dny
+
+on:
+  schedule:
+    # UTC = 6:30 cesky cas v zime, po zacatku noveho dne
+    - cron: '30 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sber
+  cancel-in-progress: false
+
+jobs:
+  sber:
+    runs-on: windows-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      # seznamy clenu jen cteme, takze aktualizace odchodu neblokujeme
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: data
+      # pri prvnim behu vetev jeste neexistuje
+      - uses: actions/checkout@v4
+        id: recent
+        continue-on-error: true
+        with:
+          ref: recent
+          path: recent
+      - name: Cesky cas
+        run: tzutil /s "Central Europe Standard Time"
+      - name: Sbirat statistiky
+        shell: powershell
+        env:
+          WOT_KLIC: ${{ secrets.WOT_KLIC }}
+        run: |
+          Set-Content nastaveni.txt "klic=$env:WOT_KLIC`nklany=czsk" -Encoding UTF8
+          .\sber.ps1
+      # vetev ma vzdy jen jeden commit
+      - name: Ulozit
+        shell: bash
+        working-directory: recent
+        run: |
+          [ -d .git ] || git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan nova
+          git add -A
+          git commit -qm "WN8 $(date +%F)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" nova:recent
