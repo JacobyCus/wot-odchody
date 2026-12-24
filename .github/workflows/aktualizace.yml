@@ -11,6 +11,7 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  actions: write
 
 concurrency:
   group: aktualizace
@@ -21,6 +22,16 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 90
     steps:
+      # planovane spusteni sberu na GitHubu nekdy neprijde; od 7:00 UTC ho proto spusti aktualizace, pokud dnes jeste nebezel
+      - name: Pohlidat denni sber WN8
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$(date -u +%H)" -ge 7 ] || exit 0
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/sber.yml/runs?created=$(date -u +%F)&per_page=1" --jq .total_count)
+          [ "$n" != "0" ] || gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/sber.yml/dispatches" -f ref=main
       - uses: actions/checkout@v4
 
       # nasbirana data jsou ve vetvi "data"
