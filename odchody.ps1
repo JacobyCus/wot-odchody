@@ -17,8 +17,8 @@ $Wn8Url = 'https://static.modxvm.com/wn8-data-exp/json/wg/wn8exp.json'   # prube
 
 # ---------- pomocne funkce ----------
 
-# den na webu trva od 6:00 do 6:00 (cesky cas) a patri k datu, kdy zacal; bez parametru vrati dnesni den
-function Get-Den($cas = (Get-Date), $posunDni = 0) { return $cas.AddHours(-6).AddDays($posunDni).ToString('yyyy-MM-dd') }
+# den na webu trva od pulnoci do pulnoci (cesky cas); bez parametru vrati dnesni den
+function Get-Den($cas = (Get-Date), $posunDni = 0) { return $cas.AddDays($posunDni).ToString('yyyy-MM-dd') }
 
 function Read-Nastaveni($cesta) {
     $n = @{ klic = ''; klany = @() }
