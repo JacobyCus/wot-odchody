@@ -11,7 +11,7 @@ function Update-KlanZalozka($dataDir, $klan, $recent, $tomato) {
     $nazevSouboru = $tag.ToLower()
     $soubor = Join-Path $dataDir "$nazevSouboru.json"
     $ulozene = Read-Hraci $soubor
-    $info = (Get-Api 'wot/clans/info' @{ clan_id = $klanId; fields = 'tag,name,members.account_id,members.account_name,members.role' })."$klanId"
+    $info = (Get-Api 'wot/clans/info' @{ clan_id = $klanId; fields = 'tag,name,members.account_id,members.account_name,members.role,members.joined_at' })."$klanId"
     if (-not $info -or -not $info.members) { throw "Klan $tag se nepodařilo načíst." }
     $clenove = @{}
     foreach ($m in @($info.members)) { $clenove["$($m.account_id)"] = $m }
@@ -22,7 +22,6 @@ function Update-KlanZalozka($dataDir, $klan, $recent, $tomato) {
     if ($stare.Count) {
         $exp = Get-ExpHodnoty
         $tanky = Get-Tanky
-        $klany = Read-Klany $dataDir
         $wtr = @{}
         for ($i = 0; $i -lt $stare.Count; $i += 100) {
             $davka = $stare[$i..([Math]::Min($i + 99, $stare.Count - 1))] -join ','
@@ -35,8 +34,6 @@ function Update-KlanZalozka($dataDir, $klan, $recent, $tomato) {
                 if (-not $u -or -not $u.statistics.all.battles) { continue }
                 $t = (Get-Api 'wot/tanks/stats' @{ account_id = $id; fields = 'tank_id,all.battles,stronghold_skirmish.battles' })."$id"
                 $g = Get-Garaz $t $tanky
-                $historie = @((Get-Api 'wot/clans/memberhistory' @{ account_id = $id })."$id" | Where-Object { $_ } | ForEach-Object { "$($_.clan_id)" } | Sort-Object -Unique)
-                $pocetKlanu = @($historie | Where-Object { $klany.Contains($_) -and $klany[$_].czsk -eq 'ano' }).Count
                 $s = $u.statistics.all
                 $ulozene[$id] = [pscustomobject]@{
                     den = $script:Den; account_id = [long]$id; jmeno = $u.nickname; bitvy = $s.battles
@@ -44,7 +41,7 @@ function Update-KlanZalozka($dataDir, $klan, $recent, $tomato) {
                     posledni = (Get-Den ([DateTimeOffset]::FromUnixTimeSeconds([long]$u.last_battle_time).LocalDateTime))
                     gr = $u.global_rating; wtr = $wtr[$id]; xp = $s.battle_avg_xp; tx = $g.tx; t8 = $g.t8; t6 = $g.t6
                     o279 = $g.o279; o907 = $g.o907; chf = $g.chf; garazv = 3
-                    klanu = $pocetKlanu; ofenzivy = [int]$u.statistics.stronghold_defense.battles
+                    ofenzivy = [int]$u.statistics.stronghold_defense.battles
                     nahodne = [Math]::Max(0, [int]$s.battles - [int]$u.statistics.clan.battles - [int]$u.statistics.company.battles - [int]$u.statistics.team.battles - [int]$u.statistics.historical.battles - [int]$u.statistics.regular_team.battles); sarvatky = [int]$u.statistics.stronghold_skirmish.battles
                     sx = [int](@($t | Where-Object { $_ -and $tanky[[int]$_.tank_id].tier -eq 10 } | ForEach-Object { [int]$_.stronghold_skirmish.battles }) | Measure-Object -Sum).Sum
                     br = $g.br; dravec = $g.dravec; vict = $g.vict
@@ -52,9 +49,13 @@ function Update-KlanZalozka($dataDir, $klan, $recent, $tomato) {
             } catch { Write-Warning "Člen $tag $id se nepodařilo načíst: $($_.Exception.Message)" }
         }
     }
-    # role se bere z aktualniho seznamu clenu pri kazdem behu
+    # role a den vstupu do klanu se berou z aktualniho seznamu clenu pri kazdem behu
     foreach ($id in @($ulozene.Keys)) {
-        if ($clenove[$id]) { $ulozene[$id] | Add-Member -NotePropertyName role -NotePropertyValue $clenove[$id].role -Force }
+        $m = $clenove[$id]
+        if (-not $m) { continue }
+        $vstup = if ($m.joined_at) { Get-Den ([DateTimeOffset]::FromUnixTimeSeconds([long]$m.joined_at).LocalDateTime) }
+        $ulozene[$id] | Add-Member -NotePropertyName role -NotePropertyValue $m.role -Force
+        $ulozene[$id] | Add-Member -NotePropertyName vstup -NotePropertyValue $vstup -Force
     }
     # WN8 za posledni dny: z nocniho sberu, a dokud nema cele obdobi, z tomato.gg
     foreach ($id in @($ulozene.Keys)) {
