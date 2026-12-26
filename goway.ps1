@@ -62,15 +62,22 @@ function Update-KlanZalozka($dataDir, $klan, $recent, $tomato) {
         if ($recent.Count) { Set-Recent $ulozene[$id] $(if ($recent[$id]) { $recent[$id] } else { @($id, '', '', '', '', '', '') }) }
         if ($tomato -and $tomato[$id]) { Set-Tomato $ulozene[$id] $tomato[$id] }
     }
-    Save-Text $soubor (ConvertTo-Json -Depth 4 -Compress -InputObject $ulozene)
+    # udaje pro kartu hrace (stejna jako u odchodu)
+    foreach ($h in @($ulozene.Values)) {
+        $h | Add-Member -NotePropertyName klan -NotePropertyValue $info.tag -Force
+        $h | Add-Member -NotePropertyName klan_nazev -NotePropertyValue $info.name -Force
+    }
+    try { Add-Detail @($ulozene.Values) } catch { Write-Warning "Detaily členů $tag se nepodařilo načíst: $($_.Exception.Message)" }
+    Save-Text $soubor (ConvertTo-Json -Depth 6 -Compress -InputObject $ulozene)
     $historie = Join-Path $dataDir "$nazevSouboru-historie"
     Save-KlanSnimek $ulozene $historie
     Add-Klan30 @($ulozene.Values) $historie
+    Add-Aktivita @($ulozene.Values) (Join-Path $dataDir 'bitvy')
     Write-KlanZalozka @($ulozene.Values) $info $tag
 }
 
 function Write-KlanZalozka($hraci, $info, $tag) {
-    $data = ConvertTo-Json -Depth 4 -Compress -InputObject @{ aktualizace = (Get-Date -Format 'd. M. yyyy HH:mm'); klan = @{ tag = $info.tag; nazev = $info.name }; hraci = @($hraci) }
+    $data = ConvertTo-Json -Depth 6 -Compress -InputObject @{ aktualizace = (Get-Date -Format 'd. M. yyyy HH:mm'); klan = @{ tag = $info.tag; nazev = $info.name }; hraci = @($hraci) }
     $sablona = Get-Content -LiteralPath (Join-Path $Slozka 'goway-sablona.html') -Raw -Encoding UTF8
     $soubor = "$($tag.ToLower()).html"
     # zalozka tohoto klanu je v menu zvyraznena
