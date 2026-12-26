@@ -31,7 +31,7 @@
 <div class="ovladani">
   <label>Nick <input id="nick" type="search" placeholder="hledat"></label>
   <label>WN8 <span class="dvojice"><input id="od" type="number" placeholder="od"><input id="do" type="number" placeholder="do"></span></label>
-  <label>Klanů <input id="kl" type="number" min="0" placeholder="min."></label>
+  <label>Dní v klanu <input id="vk" type="number" min="0" placeholder="min."></label>
   <label>Ofenzívy <input id="of" type="number" min="0" placeholder="min."></label>
   <label>Šarvátky X <input id="sx" type="number" min="0" placeholder="min."></label>
   <label class="zaskrt"><input type="checkbox" id="o279"> 279(e)</label>
@@ -44,7 +44,7 @@
 </div>
 <div class="tabulka"><table><thead><tr id="hlava"></tr></thead><tbody id="telo"></tbody></table></div>
 <div class="posuvnik" id="posuvnik" aria-hidden="true"><div></div></div>
-<p class="pozn">rWN8 je WN8 za posledních 30 dní; pomlčka znamená, že ho ještě nemáme. Klanů je počet různých CZ/SK klanů, ve kterých hráč dosud byl. TX, T8 a T6 jsou počty odehraných tanků daného tieru. Náhodné 30d, Ofenzívy 30d a Šarvátky 30d jsou přírůstky z našich denních snímků; dokud nemáme 30 dní historie, jde o kratší období (po najetí myší je vidět, za kolik dní) a pomlčka znamená, že hráč ještě nemá starší snímek. Kliknutím na záhlaví sloupce se řadí.</p>
+<p class="pozn">rWN8 je WN8 za posledních 30 dní; pomlčka znamená, že ho ještě nemáme. V klanu je doba od posledního vstupu hráče do klanu __TAG__ (po najetí myší je vidět datum). TX, T8 a T6 jsou počty odehraných tanků daného tieru. Náhodné 30d, Ofenzívy 30d a Šarvátky 30d jsou přírůstky z našich denních snímků; dokud nemáme 30 dní historie, jde o kratší období (po najetí myší je vidět, za kolik dní) a pomlčka znamená, že hráč ještě nemá starší snímek. Kliknutím na záhlaví sloupce se řadí.</p>
 </div>
 <script>
 const data = /*DATA*/null;
@@ -54,13 +54,22 @@ const role = { commander: 'Velitel', executive_officer: 'Výkonný d.', combat_o
 const poradiRoli = Object.keys(role).reverse();
 const barvy = [[2900, '#c9a3e8'], [2450, '#b98bd6'], [2000, '#6fb0e8'], [1600, '#7ec8e3'],
                [1200, '#8fc25a'], [900, '#c5dc55'], [650, '#f0b33c'], [450, '#f0813c'], [0, '#f06a60']];
-const sloupce = [['jmeno', 'Nick'], ['role', 'Role'], ['bitvy', 'Bitvy'], ['winrate', 'WR %'], ['wn8', 'WN8'], ['wn30', 'rWN8'], ['gr', 'GR'], ['wtr', 'WTR'], ['klanu', 'Klanů'], ['n30', 'Náhodné 30d'], ['o30', 'Ofenzívy 30d'], ['s30', 'Šarvátky 30d'], ['posledni', 'Dní od bitvy'], ['tx', 'TX'], ['t8', 'T8'],
+const sloupce = [['jmeno', 'Nick'], ['role', 'Role'], ['bitvy', 'Bitvy'], ['winrate', 'WR %'], ['wn8', 'WN8'], ['wn30', 'rWN8'], ['gr', 'GR'], ['wtr', 'WTR'], ['vstup', 'V klanu'], ['n30', 'Náhodné 30d'], ['o30', 'Ofenzívy 30d'], ['s30', 'Šarvátky 30d'], ['posledni', 'Dní od bitvy'], ['tx', 'TX'], ['t8', 'T8'],
   ['t6', 'T6'], ['ofenzivy', 'Ofenzívy'], ['sx', 'Šarvátky X'], ['xp', 'Avg XP'], ['o279', '279'], ['o907', '907'], ['chf', 'CHF'], ['br', 'BR'], ['dravec', 'Drav'], ['vict', 'Vic']];
 let razeni = 'wn8', smer = -1;
 
 // den trva od pulnoci do pulnoci ceskeho casu
 const dnesniDen = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' }).format(new Date());
 function dniOdBitvy(h) { return h.posledni ? Math.max(0, Math.round((new Date(dnesniDen) - new Date(h.posledni)) / 864e5)) : null; }
+
+function dniVKlanu(h) { return h.vstup ? Math.max(0, Math.round((new Date(dnesniDen) - new Date(h.vstup)) / 864e5)) : null; }
+function dobaVKlanu(h) {
+  const dni = dniVKlanu(h);
+  if (dni === null) return '–';
+  if (dni < 31) return dni + ' ' + (dni === 1 ? 'den' : dni >= 2 && dni <= 4 ? 'dny' : 'dní');
+  const mesice = Math.floor(dni / 30.44), roky = Math.floor(mesice / 12);
+  return (roky ? roky + ' r. ' : '') + (mesice % 12 ? mesice % 12 + ' měs.' : '');
+}
 
 function bunka(h, klic) {
   const td = document.createElement('td');
@@ -84,6 +93,9 @@ function bunka(h, klic) {
   } else if (klic === 'role') {
     td.textContent = role[v] || v || '–';
     td.style.textAlign = 'left';
+  } else if (klic === 'vstup') {
+    td.textContent = dobaVKlanu(h);
+    if (v) td.title = 'od ' + v.split('-').reverse().join('. ');
   } else if (klic === 'posledni') {
     const dni = dniOdBitvy(h);
     td.textContent = dni === null ? '–' : dni;
@@ -106,11 +118,11 @@ function vykresli() {
   const po = $('do').value === '' ? null : Number($('do').value);
   const vyber = data.hraci.filter(h => h.jmeno.toLowerCase().includes(q)
       && (od === null || (h.wn8 !== null && h.wn8 >= od)) && (po === null || (h.wn8 !== null && h.wn8 <= po))
-      && ($('kl').value === '' || (h.klanu ?? 0) >= Number($('kl').value))
+      && ($('vk').value === '' || (dniVKlanu(h) ?? -1) >= Number($('vk').value))
       && ($('of').value === '' || (h.ofenzivy ?? 0) >= Number($('of').value))
       && ($('sx').value === '' || (h.sx ?? 0) >= Number($('sx').value))
       && ['o279', 'o907', 'chf', 'br', 'dravec', 'vict'].every(k => !$(k).checked || h[k]))
-    .sort((a, b) => smer * (razeni === 'jmeno' ? a.jmeno.localeCompare(b.jmeno) : razeni === 'role' ? poradiRoli.indexOf(a.role) - poradiRoli.indexOf(b.role) : razeni === 'posledni' ? (dniOdBitvy(a) ?? 1e9) - (dniOdBitvy(b) ?? 1e9) : (a[razeni] ?? -1) - (b[razeni] ?? -1)));
+    .sort((a, b) => smer * (razeni === 'jmeno' ? a.jmeno.localeCompare(b.jmeno) : razeni === 'role' ? poradiRoli.indexOf(a.role) - poradiRoli.indexOf(b.role) : razeni === 'vstup' ? (dniVKlanu(a) ?? -1) - (dniVKlanu(b) ?? -1) : razeni === 'posledni' ? (dniOdBitvy(a) ?? 1e9) - (dniOdBitvy(b) ?? 1e9) : (a[razeni] ?? -1) - (b[razeni] ?? -1)));
   $('telo').replaceChildren(...vyber.map(h => {
     const tr = document.createElement('tr');
     tr.append(...sloupce.map(s => bunka(h, s[0])));
@@ -125,7 +137,7 @@ $('hlava').append(...sloupce.map(([klic, popis]) => {
   th.onclick = () => { smer = razeni === klic ? -smer : -1; razeni = klic; vykresli(); };
   return th;
 }));
-for (const id of ['nick', 'od', 'do', 'kl', 'of', 'sx', 'o279', 'o907', 'chf', 'br', 'dravec', 'vict']) $(id).addEventListener('input', vykresli);
+for (const id of ['nick', 'od', 'do', 'vk', 'of', 'sx', 'o279', 'o907', 'chf', 'br', 'dravec', 'vict']) $(id).addEventListener('input', vykresli);
 vykresli();
 
 // spodni posuvnik a tabulka se posouvaji spolu
