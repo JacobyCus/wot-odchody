@@ -196,16 +196,34 @@ function Show-ChybejiciOdchody($stav, $odchody, $odesli) {
     foreach ($o in @($odchody | Where-Object { $_ -and $_.datum -ge $mez -and -not $_.zdroj })) { $zname["$($o.account_id)|$($o.klan)"] = $true }
     foreach ($o in @($odesli)) { $zname["$($o.account_id)|$($o.klan)"] = $true }
     $chybi = @()
+    $vSeznamu = @{}
     foreach ($h in @($hraci)) {
         if ("$($h.emblems_small) $($h.emblems_large)" -notmatch '/(\d+)/emblem_') { continue }
         $tag = $podleId[$Matches[1]]
         if (-not $tag -or $zname["$($h.account_id)|$tag"]) { continue }
-        if (@($stav[$tag].clenove | Where-Object { "$($_.account_id)" -eq "$($h.account_id)" }).Count) { continue }
+        $clen = @($stav[$tag].clenove | Where-Object { "$($_.account_id)" -eq "$($h.account_id)" })
+        if ($clen.Count) { $vSeznamu["$($h.account_id)"] = @{ clen = $clen[0]; tag = $tag }; continue }
         $zname["$($h.account_id)|$tag"] = $true
         $chybi += "$($h.nickname) [$tag]"
     }
+    # seznam clenu klanu se v API muze opozdit, proto se u techto hracu overi primo jejich ucet;
+    # kdo uz v klanu neni, zapise se jako nas odchod
+    $opozdeni = @()
+    $ids = @($vSeznamu.Keys)
+    for ($i = 0; $i -lt $ids.Count; $i += 100) {
+        $davka = $ids[$i..([Math]::Min($i + 99, $ids.Count - 1))] -join ','
+        $data = Get-Api 'wot/account/info' @{ account_id = $davka; fields = 'clan_id' }
+        foreach ($p in $data.PSObject.Properties) {
+            $v = $vSeznamu[$p.Name]
+            if (-not $p.Value -or "$($p.Value.clan_id)" -eq "$($stav[$v.tag].clan_id)") { continue }
+            $opozdeni += [pscustomobject]@{ account_id = $v.clen.account_id; jmeno = $v.clen.account_name; klan = $v.tag; bojovy = ($v.clen.role -eq 'combat_officer'); dorovnano = $true }
+            $stav[$v.tag].clenove = @($stav[$v.tag].clenove | Where-Object { "$($_.account_id)" -ne $p.Name })
+        }
+    }
+    if ($opozdeni.Count) { Write-Host "Kontrola podle fpcstat.cz, seznam členů byl opožděný, doplněno po ověření účtu ($($opozdeni.Count)): $(@($opozdeni | ForEach-Object { "$($_.jmeno) [$($_.klan)]" }) -join ', ')" }
     if ($chybi.Count) { Write-Host "Kontrola podle fpcstat.cz, v odchodech nám chybí ($($chybi.Count)): $($chybi -join ', ')" }
-    else { Write-Host 'Kontrola podle fpcstat.cz: nic nám nechybí.' }
+    elseif (-not $opozdeni.Count) { Write-Host 'Kontrola podle fpcstat.cz: nic nám nechybí.' }
+    return $opozdeni
 }
 
 # porovna ulozeny seznam clenu s aktualnim
@@ -346,7 +364,12 @@ function Invoke-Aktualizace {
         $sledovane += $tag
     }
 
-    try { Show-ChybejiciOdchody $stav $odchody $odesli } catch { Write-Warning "Kontrola podle fpcstat.cz se nepovedla: $($_.Exception.Message)" }
+    # odchod uz dorovnany drive se po zaktualizovani seznamu clenu nesmi zapsat podruhe
+    $dorovnane = @{}
+    foreach ($o in @($odchody | Where-Object { $_ -and $_.dorovnano -and $_.datum -ge (Get-Den -posunDni -2) })) { $dorovnane["$($o.account_id)|$($o.klan)"] = $true }
+    $odesli = @($odesli | Where-Object { -not $dorovnane["$($_.account_id)|$($_.klan)"] })
+
+    try { $odesli += @(Show-ChybejiciOdchody $stav $odchody $odesli) } catch { Write-Warning "Kontrola podle fpcstat.cz se nepovedla: $($_.Exception.Message)" }
 
     $hraciSoubor = Join-Path $dataDir 'hraci.json'
     $hraci = Read-Hraci $hraciSoubor
@@ -374,7 +397,7 @@ function Invoke-Aktualizace {
             } catch { Write-Warning "Statistiky hráče $($o.jmeno) se nepodařilo načíst: $($_.Exception.Message)" }
             $odchody += [pscustomobject]@{
                 datum = $script:Den; account_id = $o.account_id; jmeno = $o.jmeno
-                klan = $o.klan; bitvy = $bitvy; wn8 = $wn8; wn8ok = $true; wn8v = $script:Wn8Verze; bojovy = [bool]$o.bojovy
+                klan = $o.klan; bitvy = $bitvy; wn8 = $wn8; wn8ok = $true; wn8v = $script:Wn8Verze; bojovy = [bool]$o.bojovy; dorovnano = [bool]$o.dorovnano
             }
         }
     }
