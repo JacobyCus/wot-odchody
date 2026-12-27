@@ -226,6 +226,20 @@ function Show-ChybejiciOdchody($stav, $odchody, $odesli) {
     return $opozdeni
 }
 
+# vrati ty z ulozenych clenu, kteri maji podle sveho uctu klan porad nastaveny (nebo ucet nejde nacist)
+function Confirm-Clenove($clenove, $klanId) {
+    $vysledek = @()
+    for ($i = 0; $i -lt $clenove.Count; $i += 100) {
+        $davka = @($clenove[$i..([Math]::Min($i + 99, $clenove.Count - 1))])
+        $data = Get-Api 'wot/account/info' @{ account_id = (@($davka | ForEach-Object { "$($_.account_id)" }) -join ','); fields = 'clan_id' }
+        foreach ($c in $davka) {
+            $u = $data."$($c.account_id)"
+            if (-not $u -or "$($u.clan_id)" -eq "$klanId") { $vysledek += $c }
+        }
+    }
+    return $vysledek
+}
+
 # porovna ulozeny seznam clenu s aktualnim
 function Compare-Clenove($stare, $nove) {
     $ted = @{}
@@ -350,7 +364,13 @@ function Invoke-Aktualizace {
         $info = $infa["$id"]
         if (-not $info) { Write-Warning "Klan [$tag] nevrátil žádná data, přeskakuji."; continue }
         $clenove = @($info.members | Where-Object { $_ })
-        if (-not $clenove.Count -and -not $info.is_clan_disbanded) { Write-Warning "Klan [$tag] vrátil prázdný seznam, přeskakuji."; continue }
+        if (-not $clenove.Count -and -not $info.is_clan_disbanded) {
+            # prazdny seznam u existujiciho klanu muze byt chyba API, ulozene cleny proto overime primo na uctech
+            $ulozeni = @(if ($stav[$tag] -and "$($stav[$tag].clan_id)" -eq "$id") { $stav[$tag].clenove | Where-Object { $_ } })
+            if (-not $ulozeni.Count) { Write-Warning "Klan [$tag] vrátil prázdný seznam, přeskakuji."; continue }
+            $clenove = @(Confirm-Clenove $ulozeni $id)
+            Write-Host "Klan [$tag] vrátil prázdný seznam, ověřeno na účtech: v klanu zůstává $($clenove.Count) z $($ulozeni.Count)."
+        }
 
         # stejnou zkratku muze mit jiny (novy) klan, ten se uklada jako poprve
         if ($stav[$tag] -and "$($stav[$tag].clan_id)" -eq "$id") {
