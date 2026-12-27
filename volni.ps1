@@ -34,6 +34,9 @@ function Get-Garaz($odehrane, $tanky) {
     return $g
 }
 
+# kolik minut smi jeden beh obnovovat statistiky volnych hracu; na zbytek dojde v dalsich bezich
+$VolniMinutNaBeh = 15
+
 # statistiky se obnovuji jednou denne
 function Update-Volni($hraci, $dataDir, $recent, $tomato) {
     $soubor = Join-Path $dataDir 'volni.json'
@@ -55,7 +58,16 @@ function Update-Volni($hraci, $dataDir, $recent, $tomato) {
             $data = Get-Api 'wot/account/wtr' @{ account_id = $davka }
             foreach ($p in $data.PSObject.Properties) { if ($p.Value) { $wtr[$p.Name] = $p.Value.rating } }
         }
+        # nejdriv ti, kdo jeste nemaji zadne udaje, pak od nejstarsich; cely seznam by se do limitu behu nevesel
+        $stare = @($stare | Sort-Object { "$($volni[$_].den)" })
+        $stopky = [Diagnostics.Stopwatch]::StartNew()
+        $hotovo = 0
         foreach ($id in $stare) {
+            if ($stopky.Elapsed.TotalMinutes -ge $VolniMinutNaBeh) {
+                Write-Host "Volní hráči: obnoveno $hotovo z $($stare.Count), zbytek v dalších bězích."
+                break
+            }
+            $hotovo++
             try {
                 $u = (Get-Api 'wot/account/info' @{ account_id = $id; fields = 'nickname,global_rating,last_battle_time,statistics.all.battles,statistics.all.wins,statistics.all.battle_avg_xp,statistics.stronghold_defense.battles' })."$id"
                 if (-not $u -or -not $u.statistics.all.battles) { continue }

@@ -6,7 +6,8 @@ function Save-Bitvy($ids, $slozkaBitev) {
     $ids = @($ids | Sort-Object -Unique)
     # posledni zname prezdivky; kdyz se nektera zmeni, stara se zapamatuje
     $jmena = @{}
-    foreach ($f in @(Get-ChildItem -LiteralPath $slozkaBitev -Filter '????-??-??.csv' | Sort-Object BaseName)) {
+    # staci par poslednich dni; cist vsech az 70 souboru by beh zbytecne zdrzovalo
+    foreach ($f in @(Get-ChildItem -LiteralPath $slozkaBitev -Filter '????-??-??.csv' | Sort-Object BaseName | Select-Object -Last 3)) {
         foreach ($radek in [IO.File]::ReadAllLines($f.FullName)) {
             $c = $radek.Split(';')
             if ($c.Count -ge 3) { $jmena[$c[0]] = $c[2] }

@@ -163,7 +163,7 @@ function radek(o) {
 
 function vykresli() {
   const mez = new Date(data.dnes);
-  mez.setDate(mez.getDate() - Number($('obdobi').value));
+  mez.setUTCDate(mez.getUTCDate() - Number($('obdobi').value));  // v UTC, at posun na letni cas neusekne den
   const q = $('nick').value.trim().toLowerCase();
   const od = $('od').value === '' ? null : Number($('od').value);
   const po = $('do').value === '' ? null : Number($('do').value);
