@@ -291,13 +291,39 @@ function Update-Hraci($hraci, $sledovaneKlany) {
     return $vysledek
 }
 
+# na webu se ukazuje jen tolik poslednich dni (vcetne dneska)
+$DniNaWebu = 7
+
+# starsi odchody se presunou do mesicnich souboru data/odchody-archiv/RRRR-MM.json, nic se nemaze;
+# vraci ty, ktere zustavaji v odchody.json
+function Save-Archiv($odchody, $dataDir) {
+    $mez = Get-Den -posunDni (1 - $DniNaWebu)
+    $stare = @($odchody | Where-Object { $_ -and $_.datum -lt $mez })
+    if ($stare.Count) {
+        $slozkaArchivu = Join-Path $dataDir 'odchody-archiv'
+        New-Item -ItemType Directory -Force $slozkaArchivu | Out-Null
+        foreach ($mesic in @($stare | Group-Object { $_.datum.Substring(0, 7) })) {
+            $soubor = Join-Path $slozkaArchivu "$($mesic.Name).json"
+            $ulozene = @(Read-Json $soubor | Where-Object { $_ })
+            # po preruseni behu se stejny zaznam nesmi ulozit dvakrat
+            $zname = @{}
+            foreach ($o in $ulozene) { $zname["$($o.account_id)|$($o.klan)|$($o.datum)"] = $true }
+            $nove = @($mesic.Group | Where-Object { -not $zname["$($_.account_id)|$($_.klan)|$($_.datum)"] })
+            Save-Text $soubor (ConvertTo-Json -Depth 6 -Compress -InputObject @($ulozene + $nove))
+        }
+        Write-Host "Do archivu přesunuto starších odchodů: $($stare.Count)"
+    }
+    return @($odchody | Where-Object { $_ -and $_.datum -ge $mez })
+}
+
 function Write-Stranka($odchody, $klany) {
+    $mez = Get-Den -posunDni (1 - $DniNaWebu)
     $data = ConvertTo-Json -Depth 7 -Compress -InputObject @{
         aktualizace = (Get-Date -Format 'd. M. yyyy HH:mm')
         dnes        = $script:Den
         klany       = @($klany)
         # drive prevzate zaznamy z fpcstat.cz (maji zdroj) zustavaji v datech, ale na webu se neukazuji
-        odchody     = @($odchody | Where-Object { -not $_.zdroj })
+        odchody     = @($odchody | Where-Object { -not $_.zdroj -and $_.datum -ge $mez })
     }
     $data = $data.Replace('<', '\u003c')
     $sablona = Get-Content -LiteralPath (Join-Path $Slozka 'sablona.html') -Raw -Encoding UTF8
@@ -479,6 +505,8 @@ function Invoke-Aktualizace {
         try { Update-KlanZalozka $dataDir $klan $recent $tomato } catch { Write-Warning "Členy $($klan.tag) se nepodařilo zpracovat: $($_.Exception.Message)" }
     }
 
+    # archiv se uklada driv nez zkracene odchody.json, aby se pri chybe nic neztratilo
+    $odchody = @(Save-Archiv $odchody $dataDir)
     # odchody ulozit driv nez novy seznam clenu, aby se pri chybe neztratily
     Save-Text $odchodySoubor (ConvertTo-Json -Depth 6 -InputObject @($odchody))
     Save-Text $stavSoubor (ConvertTo-Json -Depth 5 -Compress -InputObject $stav)
