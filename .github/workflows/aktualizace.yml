@@ -66,6 +66,9 @@ jobs:
 
       - name: Pripravit stranku
         shell: bash
+        env:
+          # secret HESLO; dokud neni nastaveny, web je bez hesla
+          HESLO: ${{ secrets.HESLO }}
         run: |
           mkdir web
           cp odchody.html web/index.html
@@ -74,6 +77,7 @@ jobs:
           cp goway.html web/
           cp 12atp.html web/
           cp styl.css web/
+          node zamek.mjs web
 
       - uses: actions/upload-pages-artifact@v3
         with:

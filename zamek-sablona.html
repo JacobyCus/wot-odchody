@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>WoT klany</title>
+<link rel="stylesheet" href="styl.css">
+<style>
+  .zamek { max-width: 340px; margin: 14vh auto; padding: 24px; display: flex; flex-direction: column; gap: 14px; background: var(--plocha); border: 1px solid var(--cara); border-radius: 14px; }
+  .zamek h1 { font-size: 20px; }
+  .zamek button { font: inherit; font-weight: 700; color: #0e1311; background: var(--akcent); border: 0; border-radius: 9px; padding: 9px; cursor: pointer; }
+  .zamek label { display: flex; align-items: center; gap: 7px; font-size: 14px; }
+  .zamek p { margin: 0; color: #f06a60; font-size: 14px; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<form class="zamek" id="zamek" hidden>
+  <h1>Zadej heslo</h1>
+  <input id="heslo" type="password" autocomplete="current-password" aria-label="Heslo" required>
+  <label><input type="checkbox" id="pamatovat" checked> zapamatovat na tomto zařízení</label>
+  <button id="otevrit">Otevřít</button>
+  <p id="chyba" role="alert"></p>
+</form>
+<script>
+// vse ve funkci: po odemceni se stranka prepise a jeji promenne se nesmi srazit s temito
+(() => {
+  const SUL = '__SUL__', ITERACE = __ITERACE__, IV = '__IV__', DATA = '__DATA__';
+  const bajty = t => Uint8Array.from(atob(t), z => z.charCodeAt(0));
+  const text = b => btoa(String.fromCharCode(...new Uint8Array(b)));
+  const $ = id => document.getElementById(id);
+  const uloziste = [() => sessionStorage, () => localStorage];
+
+  async function klicZHesla(heslo) {
+    const zaklad = await crypto.subtle.importKey('raw', new TextEncoder().encode(heslo.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
+    return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: bajty(SUL), iterations: ITERACE }, zaklad, 256);
+  }
+
+  async function otevri(surovy) {
+    const klic = await crypto.subtle.importKey('raw', surovy, 'AES-GCM', false, ['decrypt']);
+    const zabalene = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bajty(IV) }, klic, bajty(DATA));
+    const html = await new Response(new Blob([zabalene]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    return () => { document.open(); document.write(html); document.close(); };
+  }
+
+  async function start() {
+    for (const u of uloziste) {
+      try {
+        const ulozeny = u().getItem('zamek');
+        if (ulozeny) return (await otevri(bajty(ulozeny)))();
+      } catch {}
+    }
+    $('zamek').hidden = false;
+    $('heslo').focus();
+  }
+
+  $('zamek').addEventListener('submit', async e => {
+    e.preventDefault();
+    $('otevrit').disabled = true;
+    $('chyba').textContent = '';
+    try {
+      const surovy = await klicZHesla($('heslo').value);
+      const ukaz = await otevri(surovy);
+      try { ($('pamatovat').checked ? localStorage : sessionStorage).setItem('zamek', text(surovy)); } catch {}
+      ukaz();
+    } catch {
+      $('chyba').textContent = 'Heslo nesouhlasí.';
+      $('otevrit').disabled = false;
+    }
+  });
+  start();
+})();
+</script>
+</body>
+</html>
