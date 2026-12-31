@@ -1,9 +1,9 @@
 ﻿# Nocni pruchod vsech klanu: jazyk z profilu klanu (verejny dotaz stranky klanu, bez klice).
 #   -Seznam   vypise id klanu z API (potrebuje klic)
-#   -Cast n -Casti m   projde svou cast klanu
+#   bez prepinace   projde dnesni davku klanu (viz Select-Dnesni)
 #   -Zapsat   slozi vysledky do data\jazyky.csv a navrzene klany s cestinou ci slovenstinou povysi na sledovane
-param([int]$Cast = 0, [int]$Casti = 1, [switch]$Seznam, [switch]$Zapsat, [int]$MinClenu = 5)
-$volby = @{ cast = $Cast; casti = $Casti; seznam = [bool]$Seznam; zapsat = [bool]$Zapsat; minimum = $MinClenu }
+param([switch]$Seznam, [switch]$Zapsat, [int]$MinClenu = 2)
+$volby = @{ seznam = [bool]$Seznam; zapsat = [bool]$Zapsat; minimum = $MinClenu }
 . "$PSScriptRoot\odchody.ps1"
 
 function Save-SeznamKlanu($minimum) {
@@ -18,11 +18,28 @@ function Save-SeznamKlanu($minimum) {
     Write-Host "Klanů k projití: $($ids.Count)"
 }
 
-function Get-JazykyCast($cast, $casti) {
-    $vystup = Join-Path $Slozka "jazyky-cast-$cast.csv"
+# dnesni davka: klany od 5 clenu se projdou za 30 noci, pak prijdou na radu male (2-4 clenove)
+# v davkach nejvys 2725 klanu za noc, aby se pocet dotazu za noc nezvysil; pak zase od zacatku
+function Select-Dnesni($ids, $dnes) {
+    $velke = @($ids | Where-Object { [int]$_.clenu -ge 5 })
+    $male = @($ids | Where-Object { [int]$_.clenu -lt 5 })
+    $den = ($dnes.Date - [datetime]'2025-12-31').Days   # pocita se dal i pres Novy rok
+    $nociMale = [int][Math]::Ceiling($male.Count / 2725.0)
+    $skupina = $velke; $cast = $den % 30; $casti = 30; $popis = 'od 5 členů'
+    # male klany poprve od 22. 1. 2027, az dobehne rozdelany pruchod velkych
+    $p = $den - 387
+    if ($nociMale -and $p -ge 0 -and ($p % ($nociMale + 30)) -lt $nociMale) {
+        $skupina = $male; $cast = $p % ($nociMale + 30); $casti = $nociMale; $popis = '2-4 členové'
+    }
+    Write-Host "Klany ${popis}, část $($cast + 1)/$casti"
+    return @(for ($i = $cast; $i -lt $skupina.Count; $i += $casti) { $skupina[$i] })
+}
+
+function Get-JazykyCast {
+    $vystup = Join-Path $Slozka 'jazyky-cast-dnes.csv'
     [IO.File]::WriteAllText($vystup, '')
-    $moje = @(Import-Csv -LiteralPath (Join-Path $Slozka 'jazyky-ids.csv') -Delimiter ';' -Encoding UTF8 | ForEach-Object -Begin { $i = 0 } -Process { if ($i++ % $casti -eq $cast) { $_ } })
-    Write-Host "Část $($cast + 1)/${casti}: klanů $($moje.Count)"
+    $moje = @(Select-Dnesni (Import-Csv -LiteralPath (Join-Path $Slozka 'jazyky-ids.csv') -Delimiter ';' -Encoding UTF8) (Get-Date))
+    Write-Host "Dnes projdu klanů: $($moje.Count)"
     $radky = New-Object Collections.Generic.List[string]
     $start = Get-Date; $vypadky = 0; $n = 0
     foreach ($k in $moje) {
@@ -98,5 +115,5 @@ if ($MyInvocation.InvocationName -ne '.') {
         Save-SeznamKlanu $volby.minimum
     }
     elseif ($volby.zapsat) { Save-Jazyky (Join-Path $Slozka 'data') }
-    else { Get-JazykyCast $volby.cast $volby.casti }
+    else { Get-JazykyCast }
 }
